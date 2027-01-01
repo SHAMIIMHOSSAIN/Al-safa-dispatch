@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AL SAFA - Dispatch & Delivery Control (V10025 - Print Fix)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{
+  --bg:#E9EFF6; --card:#FFFFFF; --ink:#0F172A; --muted:#475569;
+  --navy:#0F2A44; --navy-2:#163B5E; --accent:#38BDF8; --accent-soft:#E0F2FE;
+  --teal:#0E7490; --emerald:#047857; --amber:#D97706; --blue:#1D4ED8; --red:#DC2626;
+  --brand:#7A0C6E;
+}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:linear-gradient(180deg,#E2E8F0 0%,var(--bg) 320px);color:var(--ink);font-size:12px;margin:0;padding:12px}
+body[dir="rtl"] td.name,body[dir="rtl"] .brand-wrap>div{text-align:right}
+.box{background:var(--card);padding:15px;border-radius:16px;border:1px solid #CBD5E1;box-shadow:0 6px 18px rgba(15,42,68,.06);margin-bottom:13px}
+.section-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+button{border:0;padding:9px 13px;border-radius:10px;font-weight:900;cursor:pointer;margin:2px;white-space:nowrap;box-shadow:0 2px 6px rgba(15,23,42,.12);transition:transform .12s,filter .12s}
+button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.04)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.btn-dark{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#E0F2FE}
+.btn-green{background:linear-gradient(135deg,#047857,#059669);color:#fff}
+.btn-blue{background:linear-gradient(135deg,#1D4ED8,#2563EB);color:#fff}
+.btn-red{background:linear-gradient(135deg,#B91C1C,#DC2626);color:#fff}
+.btn-purple{background:linear-gradient(135deg,#6D28D9,#7C3AED);color:#fff}
+.btn-yellow{background:linear-gradient(135deg,#0284C7,#0E7490);color:#fff}
+.btn-grey{background:#E2E8F0;color:#0F172A}
+.btn-orange{background:linear-gradient(135deg,#C2410C,#EA580C);color:#fff}
+.btn-emerald{background:linear-gradient(135deg,#047857,#10B981);color:#fff}
+.btn-teal{background:linear-gradient(135deg,#0E7490,#0284C7);color:#fff}
+.btn-save-before-clear{padding:11px 18px;font-size:13px;border-radius:12px}
+.btn-clear-right{padding:11px 22px;font-size:14px;border-radius:12px;background:linear-gradient(135deg,#0F2A44,#DC2626);color:#fff;border:2px solid #FCA5A5;box-shadow:0 6px 16px rgba(185,28,28,.28)}
+input,select,textarea{padding:8px 10px;border:1.8px solid #334155;border-radius:9px;font-weight:700;margin:2px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,116,144,.15)}
+
+.scroll-pad{position:fixed;right:14px;bottom:18px;z-index:9990;display:flex;flex-direction:column;gap:6px;background:rgba(15,42,68,.92);padding:8px;border-radius:14px;border:2px solid #38BDF8;box-shadow:0 10px 26px rgba(15,23,42,.35)}
+.scroll-pad button{margin:0;padding:8px 12px;font-size:15px;border-radius:9px;background:#E0F2FE;color:#0F2A44;min-width:44px}
+.scroll-pad .s-mini{font-size:10px;padding:5px 8px;background:#0284C7;color:#fff}
+
+.appt-banner{display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:11px 15px;border-radius:14px;margin-bottom:12px;background:linear-gradient(90deg,#FEF3C7,#FFEDD5);border:2px solid #D97706;color:#78350F;font-weight:900;box-shadow:0 6px 16px rgba(217,119,6,.15)}
+.serial-banner{display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:11px 15px;border-radius:14px;margin-bottom:12px;background:linear-gradient(90deg,#FEE2E2,#FECACA);border:2px solid #DC2626;color:#7F1D1D;font-weight:900;box-shadow:0 6px 16px rgba(220,38,38,.16)}
+.appt-main{flex:1;min-width:220px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.appt-badge{background:#B45309;color:#fff;padding:4px 10px;border-radius:999px;font-size:11px}
+.serial-badge{background:#B91C1C;color:#fff;padding:4px 10px;border-radius:999px;font-size:11px}
+
+.new-cust-alert{display:none;margin-top:8px;padding:9px 12px;border-radius:10px;background:#FEF2F2;border:2px solid #DC2626;color:#7F1D1D;font-weight:800}
+.new-cnum-chip{display:inline-block;margin:2px;padding:3px 8px;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;cursor:pointer}
+tr.new-cust-row td{background:#FEF2F2!important}
+.new-badge{display:inline-block;background:#DC2626;color:#fff;font-size:10px;padding:1px 6px;border-radius:6px;margin-left:5px;vertical-align:middle}
+
+.brand-wrap{display:flex;align-items:center;gap:12px}
+.brand-logo-img{height:64px;width:auto;object-fit:contain;display:block}
+.brand-logo-svg{height:64px;width:auto;display:none}
+.brand-sub{font-size:12px;font-weight:700;color:#334155;margin-top:2px}
+.sop-tag{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:8px;background:#F3E8FF;border:1.5px solid #7A0C6E;color:#7A0C6E;font-weight:900;font-size:12px}
+.toolbar-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.range-bar{display:inline-flex;align-items:center;gap:4px;background:#F0F9FF;border:1.5px solid #0284C7;padding:4px 8px;border-radius:10px;font-weight:800}
+.range-bar input[type="date"]{padding:4px 6px;font-size:11px;margin:0}
+.status-stack{display:grid;gap:4px;margin-top:10px}
+.status-pill{padding:8px 10px;border-radius:8px;font-weight:700}
+
+.paste-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media(max-width:820px){.paste-grid{grid-template-columns:1fr}}
+.manual-paste-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px;background:#E0F2FE;border-radius:8px}
+
+.search-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.search-wrap{display:inline-flex;align-items:center;gap:5px;flex:1;min-width:220px}
+.search-wrap input{width:100%;margin:0;padding-left:10px}
+.search-btn{background:linear-gradient(135deg,var(--navy),var(--teal));color:#E0F2FE;padding:8px 13px;border-radius:9px;margin:0;font-size:14px}
+.clear-x-btn{background:#F1F5F9;color:#0F172A;border:1.5px solid #CBD5E1;padding:8px 10px;border-radius:9px;margin:0;font-size:12px}
+
+.missing-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:6px}
+.miss-card{border-radius:13px;padding:12px;cursor:pointer;transition:transform .14s,box-shadow .14s;text-align:center;color:#fff;border:2px solid rgba(255,255,255,.35);box-shadow:0 6px 14px rgba(15,23,42,.14)}
+.miss-card.m-age{background:linear-gradient(135deg,#BE123C,#F43F5E)}
+.miss-card.m-dth{background:linear-gradient(135deg,#C2410C,#FB923C)}
+.miss-card.m-whs{background:linear-gradient(135deg,#6D28D9,#A855F7)}
+.miss-card.m-lwc{background:linear-gradient(135deg,#0E7490,#06B6D4)}
+.miss-card.m-inv{background:linear-gradient(135deg,#0F2A44,#2563EB)}
+.miss-card:hover{transform:translateY(-2px);box-shadow:0 10px 20px rgba(15,23,42,.22)}
+.miss-card.active{box-shadow:0 0 0 3px #0F2A44,0 0 0 6px #FACC15}
+.miss-card .m-lbl{font-size:13px;font-weight:900;letter-spacing:.5px;opacity:.98}
+.miss-card .m-val{font-size:21px;font-weight:900;margin:4px 0 2px}
+.miss-card .m-sub{font-size:11px;font-weight:800;opacity:.95}
+@media(max-width:900px){.missing-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.missing-grid{grid-template-columns:repeat(2,1fr)}}
+
+.dash-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:6px}
+.dash-card{border-radius:13px;padding:12px;cursor:pointer;color:#fff;transition:transform .14s,box-shadow .14s;box-shadow:0 6px 14px rgba(15,23,42,.12)}
+.dash-card:hover{transform:translateY(-2px);box-shadow:0 10px 20px rgba(15,23,42,.2)}
+.dash-card .lbl{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.4px;opacity:.95}
+.dash-card .val{font-size:17px;font-weight:900;margin-top:4px}
+.dash-card .sub{font-size:11px;font-weight:800;margin-top:2px;opacity:.95}
+.dash-card.total{background:linear-gradient(135deg,#0F2A44,#1E40AF)}
+.dash-card.online{background:linear-gradient(135deg,#0E7490,#06B6D4)}
+.dash-card.riyadh{background:linear-gradient(135deg,#047857,#10B981)}
+.dash-card.driver{background:linear-gradient(135deg,#6D28D9,#A855F7)}
+.dash-card.pending{background:linear-gradient(135deg,#B45309,#F59E0B)}
+.dash-card.return-card{background:linear-gradient(135deg,#BE123C,#F43F5E)}
+.dash-card.sys{background:linear-gradient(135deg,#1D4ED8,#38BDF8)}
+@media(max-width:1100px){.dash-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.dash-grid{grid-template-columns:repeat(2,1fr)}}
+
+table{border-collapse:collapse;width:100%}
+th,td{border:1.2px solid #334155;padding:5px;text-align:center;background:#fff;font-size:12px}
+th{background:linear-gradient(180deg,var(--navy),var(--navy-2));color:#E0F2FE}
+tbody tr:nth-child(even) td{background:#F8FAFC}
+td.name{text-align:left;font-weight:700;max-width:260px;white-space:normal}
+.rating-cell{color:#D97706;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.total-row td{background:#E0F2FE!important;color:var(--navy);font-weight:900;border-top:3px solid var(--navy)}
+.dest-header{background:linear-gradient(90deg,var(--navy),#1E3A5F);color:#E0F2FE;font-weight:900;padding:9px 12px;display:flex;justify-content:space-between;border-radius:8px 8px 0 0;margin-top:10px}
+.jed-header{background:linear-gradient(90deg,#7A0C6E,#A21CAF);color:#fff;font-weight:900;padding:9px 12px;display:flex;justify-content:space-between;border-radius:8px 8px 0 0;margin-top:10px}
+.driver-note-bar{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#F8FAFC;border:1.2px solid #334155;border-top:0;border-radius:0 0 8px 8px;margin-bottom:8px}
+.driver-note-bar label{font-weight:900;color:var(--navy);white-space:nowrap}
+.driver-note-input{flex:1;margin:0;padding:5px 8px;border:1.5px solid #64748B;border-radius:7px;font-weight:700;background:#fff}
+.online-header{background:linear-gradient(90deg,#0E7490,#0284C7);color:#fff;font-weight:900;padding:9px 12px;display:flex;justify-content:space-between;border-radius:8px 8px 0 0;margin-top:10px}
+.riyadh-header{background:linear-gradient(90deg,#047857,#059669);color:#fff;font-weight:900;padding:9px 12px;display:flex;justify-content:space-between;border-radius:8px 8px 0 0;margin-top:10px}
+.sys-header{background:linear-gradient(90deg,#1D4ED8,#2563EB);color:#fff;font-weight:900;padding:9px;text-align:center;font-size:16px}
+.top-total{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#7DD3FC;padding:8px 15px;font-weight:900;font-size:16px;border-radius:10px;display:inline-block;border:1.5px solid var(--accent)}
+.dep-pct{color:#0369A1;font-weight:900;background:#F0F9FF!important}
+.edit-box{background:linear-gradient(180deg,#FFF7ED,#FFEDD5);border:2px solid var(--amber);padding:12px;border-radius:12px;margin-bottom:12px}
+.master-box{background:linear-gradient(180deg,#F0FDF4,#DCFCE7);border:2px solid var(--emerald);padding:13px;border-radius:12px;margin-top:12px}
+.master-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.master-grid input,.master-grid select{width:100%;margin:0}
+.add-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.add-grid input,.add-grid select{width:100%;margin:0}
+
+.db-only-mode .hide-in-db-only{display:none!important}
+
+.sec-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.62);display:none;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.sec-modal{background:#fff;border:2px solid var(--navy);border-radius:16px;max-width:390px;width:100%;padding:20px;box-shadow:0 20px 45px rgba(15,23,42,.35)}
+.sec-modal h3{margin:0 0 6px;color:var(--navy);font-size:18px}
+.sec-modal p{margin:0 0 12px;color:var(--muted);font-weight:700}
+.sec-field{margin-bottom:10px}
+.sec-field label{display:block;font-weight:900;color:var(--navy);margin-bottom:4px}
+.sec-field input{width:100%;margin:0}
+.sec-err{color:var(--red);font-weight:900;min-height:18px;margin-bottom:8px}
+.sec-actions{display:flex;justify-content:flex-end;gap:8px}
+
+@media(max-width:900px){.add-grid,.master-grid{grid-template-columns:repeat(2,1fr)}.btn-clear-right,.btn-save-before-clear{margin-left:0;width:100%}}
+@media print{
+  @page{ size: A4 landscape; margin: 6mm; }
+  body > *:not(#reportPage):not(.sec-backdrop){ display:none!important; }
+  .no-print,.sec-backdrop,.scroll-pad,#refreshBtn,.hide-in-db-only{display:none!important}
+  body{background:#fff!important;padding:0!important;margin:0!important;width:100%!important}
+  #reportPage{display:block!important;width:100%!important;max-width:100%!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important}
+  .driver-block,.riyadh-block,.online-block,.jed-block,tr,thead,tfoot,.driver-note-bar{
+    break-inside:avoid!important;
+    page-break-inside:avoid!important;
+  }
+  .dest-header,.riyadh-header,.online-header,.jed-header{
+    break-after:avoid!important;
+    page-break-after:avoid!important;
+  }
+  table{
+    width:100%!important;
+    border-collapse:collapse!important;
+    break-inside:auto;
+    font-size:10.5px!important;
+  }
+  th,td{padding:4px 5px!important;font-size:10.5px!important}
+  thead{ display:table-header-group; }
+  tr{ break-inside:avoid; page-break-inside:avoid; }
+  .driver-note-input{border:none!important;background:transparent!important;padding:0!important}
+  .driver-note-bar select,.driver-note-bar button{display:none!important}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+}
+
+#reportPage table thead th,
+.print-report table thead th,
+table.report-table thead th{
+  background:linear-gradient(180deg,#0F2A44 0%,#1D4ED8 55%,#0E7490 100%) !important;
+  color:#FEF08A !important;
+  border:1.2px solid #0F2A44 !important;
+  font-weight:900 !important;
+  -webkit-print-color-adjust:exact !important;
+  print-color-adjust:exact !important;
+}
+#reportPage table thead th:nth-child(1){ background:#0F2A44 !important; color:#E0F2FE !important; }
+#reportPage table thead th:nth-child(2){ background:#1D4ED8 !important; color:#FFFFFF !important; }
+#reportPage table thead th:nth-child(3){ background:#7A0C6E !important; color:#FEF08A !important; }
+#reportPage table thead th:nth-child(4){ background:#0E7490 !important; color:#FFFFFF !important; }
+#reportPage table thead th:nth-child(8){ background:#047857 !important; color:#FFFFFF !important; }
+#reportPage table thead th:nth-child(11){ background:#0F2A44 !important; color:#FEF08A !important; }
+
+@media print{
+  #reportPage table thead th,
+  #reportPage .dest-header,
+  #reportPage .online-header,
+  #reportPage .riyadh-header,
+  #reportPage .jed-header,
+  #reportPage .top-total,
+  #reportPage tr.total-row td{
+    -webkit-print-color-adjust:exact !important;
+    print-color-adjust:exact !important;
+  }
+}
+
+.credit-footer{margin-top:16px;padding-top:8px;border-top:2px solid var(--navy);display:flex;justify-content:flex-end}
+.credit-card{width:auto;max-width:390px;background:linear-gradient(135deg,#F8FAFC 0%,#E0F2FE 50%,#F3E8FF 100%);border:1.5px solid #0284C7;border-radius:11px;padding:7px 14px;text-align:center;box-shadow:0 3px 8px rgba(15,42,68,.08);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.credit-eyebrow{font-size:7.5px;font-weight:900;letter-spacing:.8px;color:#0E7490;text-transform:uppercase;margin-bottom:2px}
+.credit-title{font-size:9px;font-weight:800;color:#334155;margin-bottom:5px}
+.credit-names{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:nowrap}
+.credit-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:900;letter-spacing:.2px;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.credit-human{background:linear-gradient(135deg,#0F2A44,#1D4ED8);color:#FFFFFF}
+.credit-ai{background:linear-gradient(135deg,#6D28D9,#0E7490);color:#FFFFFF}
+.credit-amp{font-size:12px;font-weight:900;color:#7A0C6E}
+.credit-sub{font-size:8px;font-weight:700;color:#475569;margin-top:5px}
+@media print{.credit-card,.credit-pill,.credit-human,.credit-ai{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
+
+
+.sig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:16px;padding-top:10px}
+.sig-box{border-top:2px solid #0F2A44;padding-top:6px;text-align:center;font-weight:900;color:#0F2A44}
+.credit-footer-driver{margin-top:16px;padding-top:8px;border-top:2px solid #0F2A44;display:flex;justify-content:flex-end}
+
+</style>
+</head>
+<body>
+
+<div class="scroll-pad no-print" title="Scroll Controls">
+  <button type="button" class="s-mini" onclick="scrollToTopPage()">TOP</button>
+  <button type="button" onclick="scrollByStep(-550)" title="Scroll Up">▲</button>
+  <button type="button" onclick="scrollByStep(550)" title="Scroll Down">▼</button>
+  <button type="button" class="s-mini" onclick="scrollToBottomPage()">END</button>
+</div>
+
+<div id="serialBanner" class="serial-banner no-print hide-in-db-only">
+  <div class="appt-main">
+    <span class="serial-badge">MISSING SALES ORDER</span>
+    <span id="serialBannerText"></span>
+  </div>
+  <button type="button" class="btn-red" style="padding:6px 11px;font-size:11px;margin:0" onclick="showMissingSerialModal()">Details</button>
+</div>
+
+<div id="apptBanner" class="appt-banner no-print hide-in-db-only">
+  <div class="appt-main">
+    <span class="appt-badge" id="apptBadge">APPOINTMENT</span>
+    <span id="apptBannerText"></span>
+  </div>
+  <button type="button" class="btn-orange" style="padding:6px 11px;font-size:11px;margin:0" onclick="quickSearchPending()">View Pending</button>
+</div>
+
+<div id="secBackdrop" class="sec-backdrop no-print">
+  <div class="sec-modal">
+    <h3 id="secTitle">Security Verification</h3>
+    <p id="secDesc">Enter credentials to clear data.</p>
+    <div class="sec-field"><label id="secUserLbl">Username</label><input id="secUser" type="text" autocomplete="off" onkeydown="if(event.key==='Enter')submitSecurity()"></div>
+    <div class="sec-field"><label id="secPassLbl">Password</label><input id="secPass" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')submitSecurity()"></div>
+    <div id="secErr" class="sec-err"></div>
+    <div class="sec-actions">
+      <button type="button" class="btn-grey" id="secCancelBtn" onclick="closeSecurityModal()">Cancel</button>
+      <button type="button" class="btn-red" id="secConfirmBtn" onclick="submitSecurity()">Confirm Clear</button>
+    </div>
+  </div>
+</div>
+
+<div id="replaceBackdrop" class="sec-backdrop no-print" onclick="if(event.target===this)closeReplaceModal()">
+  <div class="sec-modal" style="max-width:460px">
+    <h3>Find &amp; Replace (Excel Style)</h3>
+    <p>ড্রাইভার, এরিয়া, DEP, কাস্টমার নাম বা যেকোনো কলামে পুরনো লেখা বদলে নতুন লেখা বসান।</p>
+    <div class="sec-field">
+      <label>Column / Scope</label>
+      <select id="repField" style="width:100%;margin:0">
+        <option value="DRIVER">DRIVER (List + Main + Master)</option>
+        <option value="AREA">AREA (List + Main + Master)</option>
+        <option value="DEP">DEP (List + Main + Master)</option>
+        <option value="NAME OF CUSTOMER">NAME OF CUSTOMER (Main + Master)</option>
+        <option value="BACK INVOICE">BACK INVOICE (Main)</option>
+        <option value="ALL_TEXT">ALL Columns (Main + Lists + Master)</option>
+      </select>
+    </div>
+    <div class="sec-field">
+      <label>Find What (পুরনো লেখা — যেমন: HANIF)</label>
+      <input id="repFind" type="text" placeholder="e.g. HANIF" onkeydown="if(event.key==='Enter')runFindReplace()">
+    </div>
+    <div class="sec-field">
+      <label>Replace With (নতুন লেখা — যেমন: Hanif)</label>
+      <input id="repWith" type="text" placeholder="e.g. Hanif" onkeydown="if(event.key==='Enter')runFindReplace()">
+    </div>
+    <div class="sec-field" style="display:flex;gap:14px;flex-wrap:wrap;font-weight:800;color:#0F172A">
+      <label style="display:inline;margin:0"><input type="checkbox" id="repCaseSensitive"> Case Sensitive</label>
+      <label style="display:inline;margin:0"><input type="checkbox" id="repExactMatch"> Exact Match</label>
+    </div>
+    <div id="repErr" class="sec-err"></div>
+    <div class="sec-actions">
+      <button type="button" class="btn-grey" onclick="closeReplaceModal()">Cancel</button>
+      <button type="button" class="btn-orange" onclick="runFindReplace()">Replace All</button>
+    </div>
+  </div>
+</div>
+
+<div class="box no-print">
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;border-bottom:2px solid var(--accent);padding-bottom:10px">
+    <div class="brand-wrap">
+      <img src="1000052783.png" alt="AL-SAFA UNITED" class="brand-logo-img" style="height:46px" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <svg class="brand-logo-svg" style="height:46px" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <path d="M52 24h26v14H52c-6 0-11 5-11 11v6h16v14H27V49c0-14 11-25 25-25zm20 35h22v22c0 14-11 25-25 25H43V92h26c6 0 11-5 11-11V73H72V59z" fill="#7A0C6E"/>
+      </svg>
+      <h1 id="appTitle" style="margin:0;color:var(--navy)">AL SAFA - Dispatch &amp; Delivery Control</h1>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div id="libBadge" style="font-weight:900;padding:6px 10px;border-radius:10px;background:#E2E8F0">Checking XLSX...</div>
+      <div style="background:var(--accent-soft);border:2px solid #0284C7;padding:6px 12px;border-radius:10px;font-weight:900;color:var(--navy)"><span id="langLabel">LANGUAGE</span>:
+        <select id="langSelect" onchange="setLanguage(this.value)" style="border:2px solid var(--navy);font-size:13px">
+          <option value="EN">English</option><option value="BN">বাংলা</option><option value="AR">العربية</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <p id="bannerNote" class="hide-in-db-only" style="background:linear-gradient(90deg,#ECFDF5,#ECFEFF);border-left:4px solid var(--emerald);padding:9px 12px;border-radius:8px;font-weight:700;color:var(--navy);margin:10px 0 6px">
+    Dispatch Flow: Riyadh first &rarr; Drivers/Online &rarr; Jeddah Store &rarr; Pending &rarr; System Delivered | Return: Driver=A. Khan, PACK=0 | Online: PACK=1, BACK INVOICE=DONE | Invoice Match: YES
+  </p>
+  <div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap" class="hide-in-db-only">
+    <button type="button" class="btn-teal" id="btnToggleTopTools" onclick="toggleTopTools()" style="padding:7px 14px;font-size:12px">⚙️ Import / Status / Paste Tools (দেখুন)</button>
+    <span style="font-size:11px;font-weight:700;color:#64748B">Main Import, Customer Master, Templates, Status বার ও Paste বক্স এখানে হাইড করা আছে।</span>
+  </div>
+  <div id="topToolsCollapsible" class="hide-in-db-only" style="display:none;margin-top:8px;padding:10px;background:#F8FAFC;border:1.5px dashed #94A3B8;border-radius:12px">
+  <div class="toolbar-group hide-in-db-only">
+    <button class="btn-dark" id="btnImportMain" onclick="document.getElementById('fileInput').click()">IMPORT - Main Excel / CSV</button>
+    <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(event)">
+    <button class="btn-teal" id="btnCustomerMaster" onclick="document.getElementById('custMasterInput').click()">Customer Master Excel</button>
+    <input id="custMasterInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleCustomerMasterFile(event)">
+    <button class="btn-blue" id="btnTemplate" onclick="downloadImportTemplate()">IMPORT Templates (All)</button>
+    <button class="btn-emerald" id="btnInvoiceFile" onclick="document.getElementById('invoiceInput').click()">Invoice File</button>
+    <input id="invoiceInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleInvoiceFile(event)">
+    <button class="btn-grey" id="btnInvoiceClear" onclick="clearInvoice()">Invoice Clear</button>
+    <button class="btn-purple" id="btnPdfUpload" onclick="document.getElementById('pdfInput').click()">PDF Upload (Multiple)</button>
+    <input id="pdfInput" type="file" accept=".pdf,application/pdf" multiple style="display:none" onchange="handlePdfFiles(event)">
+    <button class="btn-grey" id="btnPdfClear" onclick="clearPdf()">PDF Clear</button>
+    <button class="btn-teal" id="btnSysImport" onclick="document.getElementById('sysInput').click()">SYSTEM DELIVERD - Excel Upload</button>
+    <input id="sysInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleSysFile(event)">
+    <button class="btn-grey" id="btnSysClear" onclick="clearSys()">System Delivered Clear</button>
+  </div>
+  </div>
+  <div class="toolbar-group">
+    <button class="btn-dark" id="btnMainDbTab" onclick="toggleMainDbOnly()">MAIN DATABASE</button>
+    <button class="btn-green hide-in-db-only" id="btnExport" onclick="exportExcel()">EXPORT</button>
+    <span class="range-bar hide-in-db-only">
+      <span>From</span><input type="date" id="exportFromDate">
+      <span>To</span><input type="date" id="exportToDate">
+      <button type="button" class="btn-teal" style="padding:5px 10px;font-size:11px;margin:0" id="btnExportRange" onclick="exportDateRangeData()">EXPORT Date Range</button>
+    </span>
+    <button class="btn-red hide-in-db-only" id="btnDeleteDate" onclick="deleteDateData()">Delete Date Data</button>
+    <button class="btn-green hide-in-db-only" id="btnBackup" onclick="backupData()">BACKUP</button>
+    <button class="btn-orange hide-in-db-only" id="btnRestore" onclick="document.getElementById('restoreInput').click()">RESTORE</button>
+    <input id="restoreInput" type="file" accept=".json,.txt,application/json" style="display:none" onchange="restoreBackup(event)">
+    <button class="btn-orange" id="btnUndo" onclick="undoLastAction()" disabled>UNDO</button>
+    <button class="btn-grey" id="btnUndoReset" onclick="clearUndoStack()" disabled>UNDO Reset</button>
+    <button class="btn-dark hide-in-db-only" id="btnFinalReport" onclick="makeFinalReport()">FINAL REPORT</button>
+    <button class="btn-dark hide-in-db-only" id="btnFullPrint" onclick="printFinalReport()">FULL PRINT</button>
+    <button class="btn-red hide-in-db-only" id="btnFinalPdf" onclick="downloadPDF()">FINAL REPORT PDF</button>
+    <button class="btn-yellow hide-in-db-only" id="btnDemo" onclick="loadDemo()">DEMO</button>
+    <button class="btn-red hide-in-db-only" id="btnClearAll" onclick="clearSystem()">Clear All</button>
+    <button class="btn-teal btn-save-before-clear" style="margin-left:auto" id="refreshBtn" onclick="refreshPageNow()">↻ Refresh</button>
+    <button class="btn-blue btn-save-before-clear" id="btnSave" onclick="saveNow()">SAVE</button>
+    <button class="btn-clear-right" id="btnFilterClear" onclick="clearAllFilters()">All Filter Clear</button>
+  </div>
+  <div id="topStatusPasteCollapsible" class="hide-in-db-only" style="display:none">
+  <div class="status-stack hide-in-db-only">
+    <div id="uploadStatus" class="status-pill" style="background:#E0F2FE;border-left:4px solid #0284C7">Main: Import data.</div>
+    <div id="custMasterStatus" class="status-pill" style="background:#ECFDF5;border-left:4px solid var(--emerald)">Customer Master: Not uploaded yet.</div>
+    <div id="sysStatus" class="status-pill" style="background:#DBEAFE;border-left:4px solid var(--blue)">System Delivered: Not uploaded yet.</div>
+    <div id="invoiceStatus" class="status-pill" style="background:#D1FAE5;border-left:4px solid var(--emerald)">Invoice: Not uploaded.</div>
+    <div id="pdfStatus" class="status-pill" style="background:#EDE9FE;border-left:4px solid #7C3AED">PDF: Not uploaded.</div>
+    <div id="systemInfo" class="status-pill" style="background:#E0F2FE;border-left:4px solid var(--teal)"></div>
+  </div>
+
+  <div class="paste-grid hide-in-db-only">
+    <div style="background:#F0F9FF;border:2px solid #0284C7;padding:10px;border-radius:10px">
+      <b id="pasteLabel">PASTE IMPORT (Main - 5-Col Excel OR Full Row):</b><br>
+      <textarea id="pasteBox" style="width:100%;height:70px" placeholder="5-Col Excel: Date | Sales Order | Customer account | Invoice | Invoice amount (OR full row)"></textarea>
+      <div class="manual-paste-bar">
+        <label style="font-weight:900;color:var(--navy)">Manual D-DATE:</label>
+        <input id="pasteManualDDate" placeholder="dd-mm-yy (empty=Pending)" style="width:130px;margin:0">
+        <label style="font-weight:900;color:var(--navy)">Manual BACK INV:</label>
+        <select id="pasteManualBack" style="width:115px;margin:0"></select>
+      </div>
+      <div style="margin-top:6px">
+        <button class="btn-yellow" id="btnPasteImport" onclick="importFromPaste()">IMPORT FROM PASTE</button>
+        <button class="btn-grey" onclick="document.getElementById('pasteBox').value=''">Clear Paste</button>
+      </div>
+      <div id="newCustAlert" class="new-cust-alert"></div>
+    </div>
+
+    <div style="background:#EFF6FF;border:2px solid #2563EB;padding:10px;border-radius:10px">
+      <b id="sysPasteLabel">PASTE IMPORT (System Delivered - Direct Paste):</b><br>
+      <textarea id="sysPasteBox" style="width:100%;height:70px" placeholder="Paste from Excel: Sales Order, C-NUM, NAME OF CUSTOMER, Status, TOTAL, MODIFIED DATE"></textarea>
+      <div class="manual-paste-bar">
+        <label style="font-weight:900;color:var(--navy)">Default Status:</label>
+        <input id="sysPasteDefaultStatus" value="Delivered" style="width:110px;margin:0">
+        <label style="font-weight:900;color:var(--navy)">Default Date:</label>
+        <input id="sysPasteDefaultDate" placeholder="dd-mm-yy (empty=Today)" style="width:125px;margin:0">
+      </div>
+      <div style="margin-top:6px">
+        <button class="btn-blue" id="btnSysPasteImport" onclick="importSysFromPaste()">IMPORT SYSTEM FROM PASTE</button>
+        <button class="btn-grey" onclick="document.getElementById('sysPasteBox').value=''">Clear Sys Paste</button>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+<div class="box no-print hide-in-db-only">
+  <div class="section-head"><b id="missTitle" style="color:#991B1B">MISSING BACK INVOICE (EMPTY)</b><span id="missHint" style="font-size:11px;font-weight:700;color:var(--muted)">Click a box to filter missing invoices in Main Database</span></div>
+  <div class="missing-grid">
+    <div class="miss-card m-age" id="missCard_AGE" onclick="filterMissingPrefix('AGE')"><div class="m-lbl">AGE</div><div class="m-val" id="missVal_AGE">0</div><div class="m-sub" id="missSub_AGE">AGE 0 not received</div></div>
+    <div class="miss-card m-dth" id="missCard_DTH" onclick="filterMissingPrefix('DTH')"><div class="m-lbl">DTH</div><div class="m-val" id="missVal_DTH">0</div><div class="m-sub" id="missSub_DTH">DTH 0 not received</div></div>
+    <div class="miss-card m-whs" id="missCard_WHS" onclick="filterMissingPrefix('WHS')"><div class="m-lbl">WHS</div><div class="m-val" id="missVal_WHS">0</div><div class="m-sub" id="missSub_WHS">WHS 0 not received</div></div>
+    <div class="miss-card m-lwc" id="missCard_LWC" onclick="filterMissingPrefix('LWC')"><div class="m-lbl">LWC</div><div class="m-val" id="missVal_LWC">0</div><div class="m-sub" id="missSub_LWC">LWC 0 not received</div></div>
+    <div class="miss-card m-inv" id="missCard_INV" onclick="filterMissingPrefix('INV')"><div class="m-lbl">INV</div><div class="m-val" id="missVal_INV">0</div><div class="m-sub" id="missSub_INV">INV 0 not received</div></div>
+  </div>
+</div>
+
+<div class="box no-print hide-in-db-only">
+  <div class="section-head"><b id="dashTitle" style="color:var(--navy)">DISPATCH DASHBOARD OVERVIEW</b><span id="dashHint" style="font-size:11px;font-weight:700;color:var(--muted)">Click a card to filter or jump</span></div>
+  <div class="dash-grid">
+    <div class="dash-card total" onclick="makeFinalReport()"><div class="lbl" id="dashTotalLbl">Total Delivery</div><div class="val" id="dashTotalAmt">0.00</div><div class="sub" id="dashTotalCnt">0 orders</div></div>
+    <div class="dash-card online" onclick="quickFilterArea('Online')"><div class="lbl" id="dashOnlineLbl">ONLINE</div><div class="val" id="dashOnlineAmt">0.00</div><div class="sub" id="dashOnlineCnt">0 orders</div></div>
+    <div class="dash-card riyadh" onclick="quickFilterArea('Riyadh')"><div class="lbl" id="dashRiyadhLbl">Riyadh (Area)</div><div class="val" id="dashRiyadhAmt">0.00</div><div class="sub" id="dashRiyadhCnt">0 orders</div></div>
+    <div class="dash-card driver" onclick="document.getElementById('reportPage').scrollIntoView({behavior:'smooth'})"><div class="lbl" id="dashDriverLbl">OTHERS AREA</div><div class="val" id="dashDriverCnt">0</div><div class="sub" id="dashDriverAmt">0.00 S.R</div></div>
+    <div class="dash-card pending" onclick="quickSearchPending()"><div class="lbl" id="dashPendingLbl">Pending List</div><div class="val" id="dashPendingCnt">0</div><div class="sub" id="dashPendingAmt">0.00 S.R</div></div>
+    <div class="dash-card return-card" onclick="quickFilterReturn()"><div class="lbl" id="dashReturnLbl">Return Amount</div><div class="val" id="dashReturnAmt">0.00</div><div class="sub" id="dashReturnCnt">0 returns</div></div>
+    <div class="dash-card sys" onclick="var el=document.getElementById('sysReportWrap');if(el)el.scrollIntoView({behavior:'smooth'})"><div class="lbl" id="dashSysLbl">System Delivered</div><div class="val" id="dashSysCnt">0</div><div class="sub" id="dashSysAmt">0.00 S.R</div></div>
+  </div>
+</div>
+
+<div class="box no-print" id="searchFilterBox">
+  <b id="searchPanelTitle" style="color:var(--navy)">SEARCH + FILTER</b>
+  <div class="search-row">
+    <input id="snFilter" oninput="render()" onkeydown="if(event.key==='Enter')render()" placeholder="Sales Order Filter" style="width:140px;margin:0">
+    <div class="search-wrap">
+      <input id="globalSearch" oninput="render()" onkeydown="if(event.key==='Enter')render()" placeholder="Search - Name / Sales Order / INV / Driver">
+      <button type="button" class="search-btn" title="Search" onclick="focusAndRenderSearch()">🔍</button>
+      <button type="button" class="clear-x-btn" title="Clear Search" onclick="clearSearchBox()">✕</button>
+    </div>
+    <select id="filterArea" onchange="filterAreaChange(this.value)"><option value="ALL">All Area</option></select>
+    <select id="filterDep" onchange="filterDepChange(this.value)"><option value="ALL">All DEP</option></select>
+  </div>
+  <div class="toolbar-group">
+    <span id="dateFilterLbl">DATE</span>: <input type="date" id="calendarFilter" onchange="setDateFromCalendar(this.value)">
+    <label class="hide-in-db-only" style="margin-left:6px;font-weight:900"><input type="checkbox" id="strictDatePending" onchange="render()"> <span id="strictPendingLbl">Strict date for Pending (Final Report shows all Pending)</span></label>
+    <span id="driverFilterLbl">DRIVER</span>: <select id="driverDropdownTop" onchange="setDriver(this.value)"><option value="ALL">All Drivers</option></select>
+    <button class="btn-grey" id="btnClearDateDriver" onclick="clearDateDriver()">Clear</button>
+  </div>
+  <div class="toolbar-group hide-in-db-only">
+    <button class="btn-purple" id="btnAddDriver" onclick="addNewDriver()">Driver ADD</button>
+    <button class="btn-red" id="btnRemoveDriver" onclick="removeCustomDriver()">Driver Remove</button>
+    <button class="btn-blue" id="btnAddArea" onclick="addNewArea()">Area ADD</button>
+    <button class="btn-red" id="btnRemoveArea" onclick="removeCustomArea()">Area Remove</button>
+    <button class="btn-yellow" id="btnAddDep" onclick="addNewDep()">DEP ADD</button>
+    <button class="btn-red" id="btnRemoveDep" onclick="removeCustomDep()">DEP Remove</button>
+    <button class="btn-teal" id="btnCleanDupes" onclick="cleanDuplicateLists()">Clean Duplicates</button>
+    <button class="btn-orange" id="btnReplaceAll" onclick="openReplaceModal()">Replace (Excel)</button>
+    <button class="btn-grey" id="btnShowLists" onclick="showAllLists()">Show Lists</button>
+    <button class="btn-red" id="btnResetDrivers" onclick="resetDropdownLists('drivers')">Reset Drivers</button>
+    <button class="btn-red" id="btnResetAreas" onclick="resetDropdownLists('areas')">Reset Areas</button>
+    <button class="btn-red" id="btnResetAllLists" onclick="resetDropdownLists('all')">Reset All Lists</button>
+  </div>
+  <div id="driverAction" style="display:none;background:#EDE9FE;border:2px solid #7C3AED;padding:10px;border-radius:10px;margin-top:8px;text-align:center">
+    <b><span id="driverActLbl">Driver</span>: <span id="driverActionName"></span></b>
+    <button class="btn-purple" id="btnDriverPdf" onclick="downloadDriverPDF()">This Driver PDF</button>
+    <button class="btn-dark" id="btnDriverPrint" onclick="printDriver()">This Driver Print</button>
+    <button class="btn-grey" id="btnBackFull" onclick="setDriver('ALL')">Back to Full</button>
+  </div>
+</div>
+
+<div class="box no-print" id="mainDbBox">
+  <div class="section-head">
+    <b style="color:var(--navy)"><span id="mainDbLbl">MAIN DATABASE</span> - <span id="showCount"></span></b>
+    <button type="button" class="btn-green" id="btnQuickAddToggle" onclick="toggleQuickAddBox()">+ ADD Order</button>
+  </div>
+
+  <div id="quickAddBox" class="edit-box" style="display:none;background:#F0F9FF;border-color:#0284C7;margin-bottom:10px">
+    <h3 id="addOrderTitle" style="margin:0 0 8px;color:var(--navy)">ADD NEW ORDER</h3>
+    <div class="add-grid">
+      <input id="new_SN" placeholder="Sales Order">
+      <input id="new_CNUM" placeholder="C-NUM (Auto-Fill)" oninput="autoFillCustomer(this.value)" onchange="autoFillCustomer(this.value)">
+      <input id="new_NAME" placeholder="NAME" style="grid-column:span 2">
+      <input id="new_INV" placeholder="INV-NUMBER"><input id="new_GRP" placeholder="GRP"><input id="new_PACK" placeholder="PACK"><input id="new_CTN" placeholder="CTN" value="CTN">
+      <select id="new_DEP"><option>DTH</option><option>AGE</option><option>WHS</option><option>SUP-Med</option><option>SUP-TT</option><option>ONL</option><option>Jed-wh</option><option>VET</option><option>LWC</option><option>NO</option></select>
+      <select id="new_AREA"><option>Riyadh</option><option>Jeddah</option><option>Online</option><option>kharj</option><option>Dammam</option><option>Makkah</option><option>ABHA</option><option>H*sudair</option><option>Najran</option><option>KHOBAR</option><option>Jizan</option><option>K-mushait</option><option>Madinah</option></select>
+      <select id="new_DRIVER"></select><input id="new_AMT" placeholder="T.Amount" type="number" step="0.01"><input id="new_INVDATE" placeholder="INV-DATE"><input id="new_DDATE" placeholder="D-DATE">
+    </div>
+    <div class="toolbar-group">
+      <select id="new_BACK" style="width:180px"></select>
+      <button type="button" class="btn-green" onclick="addBackInvOption('new_BACK')">+ Option</button>
+      <button type="button" class="btn-red" onclick="removeBackInvOption('new_BACK')">- Option</button>
+      <button type="button" class="btn-green" id="btnAddOrder" onclick="addNewOrder()">ADD</button>
+      <button type="button" class="btn-grey" id="btnClearForm" onclick="clearNewForm()">Clear Form</button>
+    </div>
+  </div>
+
+  <div id="editFormBox" class="edit-box" style="display:none">
+    <h2 id="editFormTitle" style="margin:0 0 8px;color:#EA580C">EDIT FORM</h2>
+    <input type="hidden" id="editIdx" value="-1">
+    <div class="add-grid">
+      <input id="edit_SN" placeholder="Sales Order"><input id="edit_CNUM" placeholder="C-NUM"><input id="edit_NAME" placeholder="NAME" style="grid-column:span 2">
+      <input id="edit_INV" placeholder="INV"><input id="edit_GRP" placeholder="GRP"><input id="edit_PACK" placeholder="PACK"><input id="edit_CTN" placeholder="CTN">
+      <select id="edit_DEP"></select><select id="edit_AREA"></select><select id="edit_DRIVER"></select>
+      <input id="edit_AMT" type="number" step="0.01" placeholder="T.Amount"><input id="edit_INVDATE" placeholder="INV-DATE"><input id="edit_DDATE" placeholder="D-DATE">
+    </div>
+    <div class="toolbar-group">
+      <select id="edit_BACK" style="width:180px"></select>
+      <button type="button" class="btn-green" onclick="addBackInvOption('edit_BACK')">+ Option</button>
+      <button type="button" class="btn-red" onclick="removeBackInvOption('edit_BACK')">- Option</button>
+      <button type="button" class="btn-orange" id="btnSaveChange" onclick="saveEditForm()">SAVE CHANGE</button>
+      <button type="button" class="btn-grey" id="btnCancelEdit" onclick="closeEditForm()">Cancel</button>
+      <span id="editInfo" style="font-weight:900"></span>
+    </div>
+  </div>
+
+  <div style="overflow:auto;max-height:550px;margin-top:6px"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
+
+  <div style="margin-top:10px" class="hide-in-db-only">
+    <button type="button" class="btn-emerald" id="btnToggleCustomerMaster" onclick="toggleCustomerMasterBox()" style="padding:7px 14px;font-size:12px">👤 Customer Master (দেখুন)</button>
+  </div>
+  <div class="master-box hide-in-db-only" id="customerMasterBox" style="display:none">
+    <div class="section-head"><b style="color:#065F46">CUSTOMER MASTER (ADD / UPDATE CUSTOMER, NAME, LOCATION)</b><span id="masterCountBadge" style="font-size:11px;font-weight:900;color:#047857">0 customers</span></div>
+    <div class="master-grid">
+      <input id="cm_CNUM" placeholder="Customer account (C-NUM)" oninput="loadMasterToForm(this.value)">
+      <input id="cm_NAME" placeholder="Customer / Pharmacy Name" style="grid-column:span 2">
+      <input id="cm_AREA" list="cmAreaList" placeholder="Location / Destination"><datalist id="cmAreaList"></datalist>
+      <select id="cm_DEP"></select><select id="cm_DRIVER"></select>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn-emerald" onclick="saveMasterCustomer('FULL')">Add / Update Customer</button>
+      <button class="btn-blue" onclick="saveMasterCustomer('NAME')">Add Customer Name</button>
+      <button class="btn-purple" onclick="saveMasterCustomer('AREA')">Add Location</button>
+      <button class="btn-dark" onclick="exportCustomerMaster()">Export Master Excel</button>
+      <button class="btn-grey" onclick="clearMasterForm()">Clear</button>
+      <span id="cmMsg" style="font-weight:900;color:#065F46;margin-left:6px"></span>
+    </div>
+    <div id="newCustListWrap" style="display:none;margin-top:8px;padding:8px 10px;border-radius:10px;background:#FEF2F2;border:1.5px solid #DC2626">
+      <b style="color:#991B1B">নতুন C-NUM (সিস্টেমে নেই - ক্লিক করে এন্ট্রি দিন):</b>
+      <div id="newCustChips" style="margin-top:4px"></div>
+    </div>
+  </div>
+</div>
+
+<div id="reportPage" class="box hide-in-db-only" style="padding:14px">
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0284C7;padding-bottom:8px">
+    <div class="brand-wrap">
+      <img src="1000052783.png" alt="AL-SAFA UNITED" class="brand-logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <svg class="brand-logo-svg" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+        <path d="M84 18h36v18H84c-8 0-15 7-15 15v8h22v18H51V51c0-18 15-33 33-33zm26 46h28v28c0 18-15 33-33 33H69v-18h36c8 0 15-7 15-15V82h-10V64z" fill="#7A0C6E"/>
+      </svg>
+      <div>
+        <div style="font-size:28px;font-weight:900;color:var(--brand);line-height:1">AL-SAFA <span style="color:#0284C7;font-size:15px">UNITED</span></div>
+        <div>شركة مستودع الصفا للأدوية المحدودة</div>
+        <div class="brand-sub">Al-Safa Store CO. For Pharmaceuticals LTD</div>
+        <div>C.R.-1010194208</div>
+        <div>Address: HRF8+FPW, Ad Dar Al Baida, Riyadh 14516.</div>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div><b><span id="dateLabel">Date</span>: <span class="todayTxt"></span></b> | <b>DISPATCH</b></div>
+      <div class="top-total"><span id="reportTitle">Total Delivery Amount</span> &nbsp; <span id="grandTop">0</span> S.R</div>
+      <div id="finalInfo" style="font-weight:800;color:#047857;margin-top:4px"></div>
+      <div class="sop-tag" style="margin-top:6px">Conjuncted with sop:SAFA 16&amp;28</div>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+    <div><b id="sumDepLabel" style="color:var(--navy)">Summary by DEP</b><table><tbody id="depSummary"></tbody></table></div>
+  </div>
+  <h2 style="border-left:5px solid #0284C7;border-top:1px solid #CBD5E1;border-right:1px solid #CBD5E1;border-bottom:1px solid #CBD5E1;padding:8px 12px;background:#F0F9FF;color:var(--navy);border-radius:6px" id="deliveryTitle">DELIVERY</h2>
+  <div id="destBlocks"></div>
+  <h2 style="border-left:5px solid var(--amber);border-top:1px solid #CBD5E1;border-right:1px solid #CBD5E1;border-bottom:1px solid #CBD5E1;padding:8px 12px;background:#FFFBEB;color:var(--navy);border-radius:6px;margin-top:16px" id="pendingTitle">PENDING LIST</h2>
+  <div id="pendingBlocks"></div>
+  <div id="sysReportWrap" style="display:none;margin-top:16px;border:2px solid var(--blue);border-radius:10px;overflow:hidden">
+    <div class="sys-header" id="sysTitle">SYSTEM DELIVERD - Show Only - NOT Added To Total</div>
+    <div id="sysBlocks"></div>
+    <div style="padding:8px;font-weight:900;background:#EFF6FF;color:var(--navy)" id="sysTotalLine"></div>
+  </div>
+  <div id="finalReportCredit" class="credit-footer">
+    <div class="credit-card">
+      <div class="credit-eyebrow">AL-SAFA UNITED &bull; DISPATCH &amp; DELIVERY CONTROL SYSTEM</div>
+      <div class="credit-title">System Designed &amp; Developed By</div>
+      <div class="credit-names">
+        <span class="credit-pill credit-human">Shamim Mozibor Rahman</span>
+      </div>
+      <div class="credit-sub">Dispatch Department &bull; Al-Safa Store CO. For Pharmaceuticals LTD</div>
+    </div>
+  </div>
+</div>
+
+<div class="box no-print hide-in-db-only" id="sysTableBox" style="display:none"><b style="color:var(--blue)"><span id="sysDbLbl">SYSTEM DELIVERD DATABASE</span> - <span id="sysCount"></span></b><div style="overflow:auto;max-height:300px;margin-top:6px"><table><thead id="sysTableHead"></thead><tbody id="sysTableBody"></tbody></table></div></div>
+
+<script>
+var COLS=["S/N","C-NUM","NAME OF CUSTOMER","INV-NUMBER","GRP","PACK","CTN","DEP","AREA","DRIVER","T.Amount","INV-DATE","D-DATE","BACK INVOICE"];
+var REPORT_COLS=["S/N","C-NUM","NAME OF CUSTOMER","INV-NUMBER","GRP","PACK","CTN","DEP","AREA","DRIVER","T.Amount","INV-DATE","D-DATE","Rating"];
+var PENDING_COLS=["S/N","C-NUM","NAME OF CUSTOMER","INV-NUMBER","GRP","PACK","CTN","DEP","AREA","DRIVER","T.Amount","INV-DATE","D-DATE"];
+var DEFAULT_BACK_INV_OPTIONS=["","YES","NO","DONE","RETURN","PENDING","MISS"];
+var CUSTOM_BACK_INV=[];
+var MISSING_PREFIXES=["AGE","DTH","WHS","LWC","INV"];
+var INV_SORT_ORDER={'AGE':1,'DTH':2,'INV':3,'WHS':4,'LWC':5};
+var SEC_USER="Shamim", SEC_PASS="9402";
+var pendingSecAction=null, missingPrefixFilter='ALL', dbOnlyMode=false, returnFilterOnly=false;
+var allData=[], finalData=[], sysDelivered=[], invoiceMap={}, pdfFiles={}, driverNotes={}, customerMasterMap={};
+var UNDO_STACK=[], MAX_UNDO=20, lastMissingSerials=[], lastNewCustList=[], recentPastedKeys={};
+var driverFilter='ALL', ddateFilter='ALL', areaFilter='ALL', depFilter='ALL', isFinalReport=false;
+var DEP_LIST=["DTH","AGE","WHS","SUP-Med","SUP-TT","ONL","Jed-wh","VET","LWC","NO"];
+var DRIVER_LIST=["A. Khan","Nazrul","A.Naseer","Sher","Gul","Muslim","Jahangir","Farhat","Wajid","Redbox","Hayat","Alex","Fastlo","Ajex","Alam","Kabir","Rasel","Mamun","Sohel","Karim","Imran","Babu","Shafiq","O","PENDING","HANIF"];
+var AREA_LIST=["Riyadh","Jeddah","Online","kharj","Dammam","Makkah","ABHA","Baharin","Jizan","KHOBAR","H*sudair","Najran","K-mushait","Madinah"];
+var CUSTOM={drivers:[],areas:[],deps:[]}, idb=null;
+
+function esc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function cleanCell(v){ return String(v==null?'':v).replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim(); }
+function normKey(v){ return String(v==null?'':v).trim().toUpperCase().replace(/\.PDF$/i,'').replace(/[\s_]+/g,'-'); }
+function compactKey(v){ return String(v==null?'':v).trim().toUpperCase().replace(/\.PDF$/i,'').replace(/[^A-Z0-9]/g,''); }
+function getBackInvVal(r){ if(r&&r['BACK INVOICE']!=null) return String(r['BACK INVOICE']).trim(); if(r&&r['Remarks']!=null) return String(r['Remarks']).trim(); return ''; }
+function rowDedupeKey(r){ var k=compactKey(r&&r['INV-NUMBER']); return k?'INV:'+k:'ROW:'+[cleanCell(r&&r['S/N']),normCustNum(r&&r['C-NUM']),parseAmount(r&&r['T.Amount']).toFixed(2)].join('|'); }
+
+function getBackInvOptions(){
+  var map={};
+  DEFAULT_BACK_INV_OPTIONS.forEach(function(o){ map[o]=1; });
+  (CUSTOM_BACK_INV||[]).forEach(function(o){ var c=String(o||'').trim(); if(c) map[c]=1; });
+  return Object.keys(map);
+}
+function saveCustomBackInv(){ try{ localStorage.setItem('alsafa_CUSTOM_BACK_INV_V1', JSON.stringify(CUSTOM_BACK_INV)); }catch(e){} }
+function addBackInvOption(selectId){
+  var val=prompt('নতুন BACK INVOICE অপশন লিখুন:');
+  if(!val) return;
+  var clean=val.trim().toUpperCase();
+  if(!clean) return;
+  if(getBackInvOptions().indexOf(clean)===-1){ CUSTOM_BACK_INV.push(clean); saveCustomBackInv(); }
+  syncSelects();
+  var sel=document.getElementById(selectId);
+  if(sel) sel.value=clean;
+  render();
+}
+function removeBackInvOption(selectId){
+  var sel=document.getElementById(selectId);
+  var cur=sel?String(sel.value||'').trim():'';
+  if(!cur){ alert('আগে ড্রপডাউন থেকে একটি কাস্টম অপশন সিলেক্ট করুন।'); return; }
+  if(DEFAULT_BACK_INV_OPTIONS.indexOf(cur)!==-1){ alert('ডিফল্ট অপশন ('+cur+') রিমুভ করা যাবে না।'); return; }
+  if(!confirm('"'+cur+'" অপশনটি রিমুভ করবেন?')) return;
+  CUSTOM_BACK_INV=CUSTOM_BACK_INV.filter(function(x){ return String(x).trim()!==cur; });
+  saveCustomBackInv();
+  syncSelects();
+  if(sel) sel.value='';
+  render();
+}
+function buildBackInvSelect(val, onChangeAttr, styleStr){
+  var cur=String(val||'').trim();
+  var opts=getBackInvOptions();
+  if(cur && opts.indexOf(cur)===-1) opts.push(cur);
+  return '<select '+onChangeAttr+' style="'+(styleStr||'width:105px;padding:4px 5px;font-size:11px')+'">'+
+    opts.map(function(o){
+      var lbl=(o===''?'-- Empty --':o);
+      return '<option value="'+esc(o)+'" '+(cur===o?'selected':'')+'>'+esc(lbl)+'</option>';
+    }).join('')+'</select>';
+}
+function parseAmount(v){
+  if(typeof v==='number') return isFinite(v)?v:0;
+  var s=cleanCell(v).replace(/[\u200e\u200f\u202a-\u202e]/g,'').replace(/S\.?R\.?|SAR|,/gi,'').trim();
+  if(!s) return 0;
+  var neg=/^\(.*\)$/.test(s) || /[−–—-]$/.test(s) || /^[−–—-]/.test(s);
+  s=s.replace(/[()−–—-]/g,'').trim();
+  var n=Number(s); if(!isFinite(n)) return 0;
+  return neg ? -Math.abs(n) : n;
+}
+function fmt(n){ return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function formatDateObj(d){ return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getFullYear()).slice(-2); }
+function normDateStr(v){
+  if(v==null) return '';
+  if(v instanceof Date&&!isNaN(v.getTime())) return formatDateObj(v);
+  if(typeof v==='number'){ if(v>40000&&v<60000){ var d=new Date(1899,11,30+v); return formatDateObj(d);} return String(v); }
+  var s=cleanCell(v); if(s===''||s==='-'||s==='*'||s.toLowerCase()==='null') return '';
+  var m=s.match(/(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{1,4})/);
+  if(m){ var a=Number(m[1]), b=Number(m[2]), c=Number(m[3]); if(m[1].length===4) return String(c).padStart(2,'0')+'-'+String(b).padStart(2,'0')+'-'+String(a).slice(-2); var yy=String(m[3]); if(yy.length===4) yy=yy.slice(2); if(b>12&&a<=12){ var t=a; a=b; b=t; } return String(a).padStart(2,'0')+'-'+String(b).padStart(2,'0')+'-'+yy.padStart(2,'0'); }
+  return s;
+}
+function excelDate(v){ return normDateStr(v); }
+function getToday(){ return formatDateObj(new Date()); }
+function getTomorrow(){ var d=new Date(); d.setDate(d.getDate()+1); return formatDateObj(d); }
+function getReportDate(){ return ddateFilter!=='ALL'?ddateFilter:getToday(); }
+function toNum(d){ var s=normDateStr(d); var p=s.split('-'); if(p.length!==3) return 0; var yy=Number(p[2]); if(yy<100) yy=2000+yy; return yy*10000+Number(p[1])*100+Number(p[0]); }
+function isReturn(r){ return getBackInvVal(r).toUpperCase().indexOf('RET')!==-1 || parseAmount(r['T.Amount'])<0; }
+function isPending(r){ if(isReturn(r)) return false; var dd=String(r['D-DATE']||'').trim(); if(dd===''||dd==='-'||dd==='*') return true; var refDate=(ddateFilter!=='ALL'?ddateFilter:getToday()); if(toNum(dd)>toNum(refDate)) return true; return false; }
+function isNoDep(r){ return String(r['DEP']||'').trim().toUpperCase()==='NO'; }
+function isRiyadh(r){ return String(r['AREA']||'').trim().toLowerCase().indexOf('riyadh')!==-1; }
+function isOnlineArea(r){ var a=String(r['AREA']||'').trim().toLowerCase(); var p=String(r['DEP']||'').trim().toUpperCase(); return a.indexOf('online')!==-1 || p==='ONL'; }
+function isJedWh(r){ var p=String(r['DEP']||'').trim().toUpperCase().replace(/\s+/g,'-'); return p==='JED-WH' || p==='JEDWH' || p==='JED-WAREHOUSE'; }
+function isPendingWord(q){ q=(q||'').toLowerCase().trim(); return q.indexOf('pend')!==-1 || ['p','pe','pen'].indexOf(q)!==-1; }
+
+function inferDepFromInvoice(inv, fallback, custName, sn){
+  var invStr=String(inv||'').trim().toUpperCase();
+  var snStr=String(sn||'').trim().toUpperCase();
+  var mInv=invStr.match(/^([A-Z]+)/);
+  var mSn=snStr.match(/^([A-Z]+)/);
+  var pInv=mInv?mInv[1]:'';
+  var pSn=mSn?mSn[1]:'';
+  var p = (pSn==='SUP' || pInv==='SUP') ? 'SUP' : ((pInv==='AGE'||pInv==='DTH'||pInv==='WHS'||pInv==='LWC') ? pInv : pSn);
+  if(p==='AGE'||p==='DTH'||p==='WHS'||p==='LWC') return p;
+  if(p==='SUP'){
+    var cn=String(custName||'').toUpperCase();
+    if(cn.indexOf('TT')!==-1) return 'SUP-TT';
+    if(fallback && String(fallback).toUpperCase().indexOf('SUP')===0) return fallback;
+    return 'SUP-Med';
+  }
+  return fallback||'DTH';
+}
+function applyAutoRules(r){
+  if(!r) return;
+  var amt=parseAmount(r['T.Amount']);
+  r['T.Amount']=amt;
+  var cur=getBackInvVal(r);
+  var isRet=(amt<0||cur.toUpperCase().indexOf('RET')!==-1);
+  var invStr=String(r['INV-NUMBER']||'').trim().toUpperCase();
+  var snStr=String(r['S/N']||'').trim().toUpperCase();
+  var invPrefix=(invStr.match(/^([A-Z]+)/)||[])[1]||'';
+  var snPrefix=(snStr.match(/^([A-Z]+)/)||[])[1]||'';
+  if(!isOnlineArea(r) && !isJedWh(r)){
+    var curDep=String(r['DEP']||'').trim();
+    if(snPrefix==='SUP' || invPrefix==='SUP'){
+      if(!curDep || curDep==='DTH' || curDep==='NO') r['DEP']=inferDepFromInvoice(invStr, curDep, r['NAME OF CUSTOMER'], snStr);
+    } else if(invPrefix==='AGE' || invPrefix==='DTH' || invPrefix==='WHS' || invPrefix==='LWC'){
+      if(!curDep || curDep==='DTH' || curDep==='NO') r['DEP']=invPrefix;
+    } else if(snPrefix==='AGE' || snPrefix==='DTH' || snPrefix==='WHS' || snPrefix==='LWC'){
+      if(!curDep || curDep==='DTH' || curDep==='NO') r['DEP']=snPrefix;
+    }
+  }
+  if(isRet){
+    r['BACK INVOICE']='RETURN';
+    var drv=String(r['DRIVER']||'').trim();
+    var drvLow=drv.toLowerCase();
+    if(!drv||drv==='0'||drv.toUpperCase()==='O'||drvLow==='pending'){
+      r['DRIVER']='A. Khan';
+      ensureDriverOption('A. Khan');
+    }
+    r['PACK']='0';
+    return;
+  }
+  if(isOnlineArea(r)){
+    var packVal=String(r['PACK']==null?'':r['PACK']).trim();
+    if(packVal==='' || packVal==='0') r['PACK']='1';
+    if(cur!=='YES' && !cur) r['BACK INVOICE']='DONE';
+    return;
+  }
+  r['BACK INVOICE']=cur;
+}
+
+function detectMissingSerials(rows){
+  var groups={};
+  (rows||[]).forEach(function(r){
+    var inv=String(r['INV-NUMBER']||'').trim().toUpperCase();
+    var m=inv.match(/^([A-Z]+)-(\d+)$/);
+    if(!m) return;
+    var prefix=m[1], numStr=m[2], num=Number(numStr), width=numStr.length;
+    if(!groups[prefix]) groups[prefix]={width:width,nums:{}};
+    if(width>groups[prefix].width) groups[prefix].width=width;
+    groups[prefix].nums[num]=1;
+  });
+  var missing=[];
+  Object.keys(groups).sort().forEach(function(prefix){
+    var g=groups[prefix];
+    var keys=Object.keys(g.nums).map(Number).sort(function(a,b){return a-b;});
+    if(keys.length<2) return;
+    var min=keys[0], max=keys[keys.length-1];
+    if(max-min>200) return;
+    for(var n=min+1;n<max;n++){
+      if(!g.nums[n]) missing.push(prefix+'-'+String(n).padStart(g.width,'0'));
+    }
+  });
+  return missing;
+}
+function updateSerialBanner(){
+  lastMissingSerials=detectMissingSerials(allData);
+  var banner=document.getElementById('serialBanner'), txt=document.getElementById('serialBannerText');
+  if(!banner||!txt) return;
+  if(lastMissingSerials.length>0){
+    var preview=lastMissingSerials.slice(0,8).join(', ')+(lastMissingSerials.length>8?' ... (+'+(lastMissingSerials.length-8)+' more)':'');
+    txt.innerText='আপনার Sales Order / ইনভয়েস নাম্বার মিস আছে! ('+lastMissingSerials.length+'টি মিসিং): '+preview;
+    banner.style.display='flex';
+  } else {
+    banner.style.display='none';
+  }
+}
+function showMissingSerialModal(){
+  if(!lastMissingSerials.length){ alert('কোনো মিসিং সিরিয়াল নেই।'); return; }
+  alert('মিসিং সিরিয়াল ('+lastMissingSerials.length+'টি):\n\n'+lastMissingSerials.join(', '));
+}
+
+function isKnownCustomer(cnum){
+  var key=normCustNum(cnum);
+  if(!key) return false;
+  if(customerMasterMap && customerMasterMap[key]) return true;
+  return allData.some(function(r){ return normCustNum(r['C-NUM'])===key && String(r['NAME OF CUSTOMER']||'').indexOf('[NEW C-NUM]')===-1; });
+}
+function renderNewCustomerAlerts(newList){
+  var box=document.getElementById('newCustAlert');
+  var wrap=document.getElementById('newCustListWrap');
+  var chips=document.getElementById('newCustChips');
+  var list=(newList||[]).filter(function(x){ return !customerMasterMap[normCustNum(x.cnum)]; });
+  if(!list.length){
+    if(box) box.style.display='none';
+    if(wrap) wrap.style.display='none';
+    return;
+  }
+  if(box){
+    box.style.display='block';
+    box.innerHTML='⚠️ <b>নতুন Customer Number পাওয়া গেছে ('+list.length+'টি):</b> সিস্টেমে নেই, Customer Master-এ নতুন করে এন্টার করুন: '+
+      list.map(function(x){ return '<span class="new-cnum-chip" onclick="focusNewCustomerInMaster(\''+esc(x.cnum)+'\')">'+esc(x.cnum)+'</span>'; }).join('');
+  }
+  if(wrap && chips){
+    wrap.style.display='block';
+    chips.innerHTML=list.map(function(x){
+      return '<button type="button" class="btn-red" style="padding:4px 9px;font-size:11px" onclick="focusNewCustomerInMaster(\''+esc(x.cnum)+'\')">+ '+esc(x.cnum)+'</button>';
+    }).join('');
+  }
+}
+function focusNewCustomerInMaster(cnum){
+  var key=normCustNum(cnum);
+  var inp=document.getElementById('cm_CNUM');
+  if(inp && key){
+    inp.value=key;
+    loadMasterToForm(key);
+    document.getElementById('cm_NAME').focus();
+  }
+  var cmBox=document.getElementById('customerMasterBox');
+  var cmBtn=document.getElementById('btnToggleCustomerMaster');
+  if(cmBox){ cmBox.style.display='block'; cmBox.scrollIntoView({behavior:'smooth'}); }
+  if(cmBtn){ cmBtn.innerText='▲ Customer Master (লুকান)'; }
+}
+
+function saveInvoiceMap(){ try{ localStorage.setItem('alsafa_INV_MAP_V34', JSON.stringify(invoiceMap)); }catch(e){} }
+function loadInvoiceMap(){ try{ var s=localStorage.getItem('alsafa_INV_MAP_V34'); if(s) invoiceMap=JSON.parse(s)||{}; }catch(e){} }
+function extractInvKeysFromRow(r){
+  var out=[];
+  if(!r) return out;
+  [r['INV-NUMBER'], r['S/N']].forEach(function(v){
+    var nk=normKey(v); if(nk && out.indexOf(nk)===-1) out.push(nk);
+    var ck=compactKey(v); if(ck && out.indexOf(ck)===-1) out.push(ck);
+  });
+  return out;
+}
+function applyInvoiceMatches(){
+  var keys=Object.keys(invoiceMap), u=0;
+  var lookup={};
+  keys.forEach(function(k){
+    var nk=normKey(k); if(nk) lookup[nk]=invoiceMap[k];
+    var ck=compactKey(k); if(ck) lookup[ck]=invoiceMap[k];
+  });
+  var pdfLookup={};
+  Object.keys(pdfFiles||{}).forEach(function(k){
+    var nk=normKey(k); if(nk) pdfLookup[nk]=1;
+    var ck=compactKey(k); if(ck) pdfLookup[ck]=1;
+  });
+  allData.forEach(function(it){
+    if(isReturn(it)) return;
+    var rowKeys=extractInvKeysFromRow(it);
+    var invMatch=keys.length && rowKeys.some(function(k){ return Boolean(lookup[k]); });
+    var pdfMatch=rowKeys.some(function(k){ return Boolean(pdfLookup[k]); });
+    if(invMatch || pdfMatch){
+      it['BACK INVOICE']='YES';
+      u++;
+    }
+  });
+  return u;
+}
+
+function setStatus(msg, isErr){
+  var el=document.getElementById('uploadStatus');
+  if(!el) return;
+  el.innerText=msg;
+  el.style.background=isErr?'#FEE2E2':'#E0F2FE';
+  el.style.borderLeftColor=isErr?'#DC2626':'#0284C7';
+}
+function scrollByStep(dy){ window.scrollBy({top:dy,behavior:'smooth'}); }
+function scrollToTopPage(){ window.scrollTo({top:0,behavior:'smooth'}); }
+function scrollToBottomPage(){ window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}); }
+function toggleMainDbOnly(){
+  dbOnlyMode=!dbOnlyMode;
+  document.body.classList.toggle('db-only-mode', dbOnlyMode);
+  var btn=document.getElementById('btnMainDbTab');
+  if(btn) btn.innerText=dbOnlyMode?'SHOW ALL':'MAIN DATABASE';
+  document.getElementById('mainDbBox').scrollIntoView({behavior:'smooth'});
+}
+
+function toggleTopTools(){
+  var t1=document.getElementById('topToolsCollapsible');
+  var t2=document.getElementById('topStatusPasteCollapsible');
+  var btn=document.getElementById('btnToggleTopTools');
+  var isHidden=(t1 && t1.style.display==='none');
+  if(t1) t1.style.display=isHidden?'block':'none';
+  if(t2) t2.style.display=isHidden?'block':'none';
+  if(btn) btn.innerText=isHidden?'▲ Import / Status / Paste Tools (লুকান)':'⚙️ Import / Status / Paste Tools (দেখুন)';
+}
+function toggleCustomerMasterBox(){
+  var box=document.getElementById('customerMasterBox');
+  var btn=document.getElementById('btnToggleCustomerMaster');
+  if(!box) return;
+  var isHidden=(box.style.display==='none');
+  box.style.display=isHidden?'block':'none';
+  if(btn) btn.innerText=isHidden?'▲ Customer Master (লুকান)':'👤 Customer Master (দেখুন)';
+}
+
+function toggleQuickAddBox(){
+  var box=document.getElementById('quickAddBox'); if(!box) return;
+  box.style.display=(box.style.display==='none'?'block':'none');
+  if(box.style.display==='block') document.getElementById('new_SN').focus();
+}
+function getInvPrefixRank(invStr){ var s=String(invStr||'').trim().toUpperCase(); var m=s.match(/^([A-Z]+)/); var p=m?m[1]:''; return INV_SORT_ORDER[p]!=null?INV_SORT_ORDER[p]:99; }
+function getInvNumberPart(invStr){ var s=String(invStr||'').trim().toUpperCase(); var m=s.match(/(\d+)/); return m?Number(m[1]):0; }
+function sortRowsByInvoiceOrder(rows){
+  return rows.slice().sort(function(a,b){
+    var invA=String(a['INV-NUMBER']||'').trim(), invB=String(b['INV-NUMBER']||'').trim();
+    var rA=getInvPrefixRank(invA), rB=getInvPrefixRank(invB);
+    if(rA!==rB) return rA-rB;
+    var pA=invA.replace(/\d+.*$/,''), pB=invB.replace(/\d+.*$/,'');
+    if(pA!==pB) return pA.localeCompare(pB);
+    var nA=getInvNumberPart(invA), nB=getInvNumberPart(invB);
+    if(nA!==nB) return nA-nB;
+    return invA.localeCompare(invB);
+  });
+}
+function pushUndoSnapshot(actionLabel){
+  try{
+    UNDO_STACK.push({label:actionLabel||'Action',time:new Date().toLocaleTimeString(),allData:JSON.parse(JSON.stringify(allData)),sysDelivered:JSON.parse(JSON.stringify(sysDelivered)),driverNotes:JSON.parse(JSON.stringify(driverNotes))});
+    if(UNDO_STACK.length>MAX_UNDO) UNDO_STACK.shift();
+    updateUndoButton();
+  }catch(e){}
+}
+function updateUndoButton(){
+  var btn=document.getElementById('btnUndo');
+  var rst=document.getElementById('btnUndoReset');
+  if(btn){
+    if(UNDO_STACK.length>0){ var top=UNDO_STACK[UNDO_STACK.length-1]; btn.disabled=false; btn.innerText='UNDO ('+UNDO_STACK.length+')'; btn.title='Last: '+top.label; }
+    else { btn.disabled=true; btn.innerText='UNDO'; btn.title='Nothing to undo'; }
+  }
+  if(rst){ rst.disabled=(UNDO_STACK.length===0); }
+}
+function clearUndoStack(){
+  if(!UNDO_STACK.length) return;
+  if(!confirm('UNDO হিস্ট্রি ক্লিয়ার করে 0 করবেন?')) return;
+  UNDO_STACK=[];
+  updateUndoButton();
+}
+function undoLastAction(){
+  if(!UNDO_STACK.length){ alert('Undo করার মতো কোনো আগের অবস্থা নেই।'); return; }
+  var last=UNDO_STACK[UNDO_STACK.length-1];
+  if(!confirm('Are you sure? আপনি কি "'+last.label+'" ('+last.time+') পূর্বের অবস্থায় Undo করতে চান?')) return;
+  UNDO_STACK.pop(); allData=last.allData||[]; sysDelivered=last.sysDelivered||[]; driverNotes=last.driverNotes||{};
+  allData.forEach(applyAutoRules);
+  applyInvoiceMatches();
+  finalData=allData.slice(); saveToSystem(); updateUndoButton(); render();
+}
+
+function getTargetDateKey(){
+  var cal=document.getElementById('calendarFilter');
+  if(cal&&cal.value){ var p=cal.value.split('-'); return p[2]+'-'+p[1]+'-'+p[0].slice(2); }
+  if(ddateFilter!=='ALL') return normDateStr(ddateFilter);
+  return getToday();
+}
+function rowMatchesDate(r, targetDate){
+  var t=normDateStr(targetDate), dd=normDateStr(r['D-DATE']), id=normDateStr(r['INV-DATE']);
+  return (dd&&dd===t)||(id&&id===t);
+}
+function writeExportWorkbook(mainRows, sysRows, fileName){
+  var ex=mainRows.map(function(r){
+    applyAutoRules(r);
+    var o={};
+    COLS.forEach(function(c){ o[c]=c==='BACK INVOICE'?getBackInvVal(r):(r[c]!=null?r[c]:''); });
+    return o;
+  });
+  if(typeof XLSX!=='undefined'){
+    var wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(ex),'Main');
+    if(sysRows.length) XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sysRows),'SystemDelivered');
+    XLSX.writeFile(wb,fileName);
+  } else {
+    var csv=[COLS].concat(ex.map(function(o){return COLS.map(function(h){return '"'+String(o[h]||'').replace(/"/g,'""')+'"';});})).map(function(r){return r.join(',');}).join('\n');
+    var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'})); a.download=fileName.replace(/\.xlsx$/i,'.csv'); a.click();
+  }
+}
+function exportDateRangeData(){
+  var fromVal=document.getElementById('exportFromDate').value;
+  var toVal=document.getElementById('exportToDate').value;
+  if(!fromVal && !toVal){
+    var target=getTargetDateKey();
+    var mainMatch=sortRowsByInvoiceOrder(allData.filter(function(r){ return rowMatchesDate(r,target); }));
+    var sysMatch=sysDelivered.filter(function(r){ return normDateStr(r['MODDATE'])===target; });
+    if(!mainMatch.length&&!sysMatch.length){ alert(target+' তারিখের কোনো ডাটা পাওয়া যায়নি।'); return; }
+    writeExportWorkbook(mainMatch, sysMatch, 'Al-Safa-'+target+'.xlsx');
+    return;
+  }
+  var fNum=fromVal?Number(fromVal.replace(/-/g,'')):0;
+  var tNum=toVal?Number(toVal.replace(/-/g,'')):99999999;
+  if(fromVal && toVal && fNum>tNum){ alert('From Date অবশ্যই To Date-এর আগে হতে হবে।'); return; }
+  function inRange(dStr){ var n=toNum(dStr); return n && n>=fNum && n<=tNum; }
+  var mainRange=sortRowsByInvoiceOrder(allData.filter(function(r){ return inRange(r['D-DATE'])||inRange(r['INV-DATE']); }));
+  var sysRange=sysDelivered.filter(function(r){ return inRange(r['MODDATE']); });
+  if(!mainRange.length&&!sysRange.length){ alert('সিলেক্ট করা তারিখ রেঞ্জে কোনো ডাটা পাওয়া যায়নি।'); return; }
+  writeExportWorkbook(mainRange, sysRange, 'Al-Safa-'+(fromVal||'start')+'_to_'+(toVal||'end')+'.xlsx');
+}
+function deleteDateData(){
+  var target=getTargetDateKey();
+  var mainMatchCount=allData.filter(function(r){ return rowMatchesDate(r,target); }).length;
+  var sysMatchCount=sysDelivered.filter(function(r){ return normDateStr(r['MODDATE'])===target; }).length;
+  if(!mainMatchCount&&!sysMatchCount){ alert(target+' তারিখের কোনো ডাটা পাওয়া যায়নি।'); return; }
+  requestSecurity(target+' তারিখের ডাটা ডিলিট করবেন? (Main: '+mainMatchCount+', System Delivered: '+sysMatchCount+')', function(){
+    pushUndoSnapshot('Delete Date '+target);
+    allData=allData.filter(function(r){ return !rowMatchesDate(r,target); });
+    sysDelivered=sysDelivered.filter(function(r){ return normDateStr(r['MODDATE'])!==target; });
+    finalData=allData.slice(); saveToSystem(); render();
+  });
+}
+
+function normCustNum(v){ return String(v==null?'':v).trim().replace(/\.0$/,''); }
+function saveCustomerMaster(){ try{ localStorage.setItem('alsafa_CUST_MASTER_V34', JSON.stringify(customerMasterMap)); }catch(e){} updateMasterBadge(); }
+function updateMasterBadge(){ var cnt=Object.keys(customerMasterMap).length; var b=document.getElementById('masterCountBadge'); if(b) b.innerText=cnt+' customers'; var s=document.getElementById('custMasterStatus'); if(s&&cnt>0) s.innerText='Customer Master: '+cnt+' unique customers saved.'; }
+function ensureAreaOption(areaVal){ var clean=String(areaVal||'').trim(); if(!clean) return; if(AREA_LIST.indexOf(clean)===-1&&CUSTOM.areas.indexOf(clean)===-1){ CUSTOM.areas.push(clean); try{ localStorage.setItem('alsafa_CUSTOM_V32', JSON.stringify(CUSTOM)); }catch(e){} } }
+function ensureDriverOption(drvVal){
+  var clean=canonLabel(drvVal);
+  if(!clean||clean==='0'||clean.toUpperCase()==='O') return;
+  var k=canonKey(clean);
+  if(HIDDEN_LISTS && Array.isArray(HIDDEN_LISTS.drivers)){
+    HIDDEN_LISTS.drivers=HIDDEN_LISTS.drivers.filter(function(x){ return canonKey(x)!==k; });
+    saveHiddenLists();
+  }
+  var exists=DRIVER_LIST.some(function(x){ return canonKey(x)===k; }) || (CUSTOM.drivers||[]).some(function(x){ return canonKey(x)===k; });
+  if(!exists){
+    CUSTOM.drivers=dedupListCaseInsensitive((CUSTOM.drivers||[]).concat([clean]));
+    try{ localStorage.setItem('alsafa_CUSTOM_V32', JSON.stringify(CUSTOM)); }catch(e){}
+  }
+}
+
+function handleCustomerMasterFile(e){
+  var f=e.target.files[0]; if(!f) return;
+  var isCsv=/\.csv$/i.test(f.name);
+  if(!isCsv && typeof XLSX==='undefined'){ alert('XLSX offline. Save Customer Master as CSV.'); e.target.value=''; return; }
+  var rd=new FileReader();
+  rd.onload=function(ev){
+    try{
+      var rows=[];
+      if(!isCsv){
+        var wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
+        var sheetNames=wb.SheetNames||[];
+        var preferred=['Sheet2','CustomerMaster','Customers','Main'];
+        var picked='';
+        for(var s=0;s<preferred.length;s++){
+          var found=sheetNames.find(function(n){ return String(n).trim().toLowerCase()===preferred[s].toLowerCase(); });
+          if(found && wb.Sheets[found]){ picked=found; break; }
+        }
+        if(!picked && sheetNames.length) picked=sheetNames[0];
+        var rawSheet=picked?XLSX.utils.sheet_to_json(wb.Sheets[picked],{header:1,defval:'',raw:false}):[];
+        if(rawSheet.length){
+          var hdrRow=rawSheet[0].map(function(h){ return String(h||'').trim(); });
+          rows=rawSheet.slice(1).map(function(r){
+            var o={};
+            hdrRow.forEach(function(h,i){ if(h) o[h]=r[i]!=null?r[i]:''; });
+            return o;
+          });
+        }
+      } else {
+        var lines=new TextDecoder().decode(new Uint8Array(ev.target.result)).split(/\r?\n/).filter(Boolean);
+        var hdr=lines[0].split(',').map(function(h){return h.replace(/^"|"$/g,'').trim();});
+        rows=lines.slice(1).map(function(l){ var p=l.split(',').map(function(c){return c.replace(/^"|"$/g,'').trim();}); var o={}; hdr.forEach(function(h,i){o[h]=p[i]||'';}); return o; });
+      }
+
+      function pickCol(r, names){
+        var keys=Object.keys(r||{});
+        for(var i=0;i<names.length;i++){
+          var target=names[i].toLowerCase().replace(/[^a-z0-9]/g,'');
+          for(var k=0;k<keys.length;k++){
+            var nk=keys[k].toLowerCase().replace(/[^a-z0-9]/g,'');
+            if(nk===target || nk.indexOf(target)!==-1){
+              var v=String(r[keys[k]]==null?'':r[keys[k]]).trim();
+              if(v) return v;
+            }
+          }
+        }
+        return '';
+      }
+
+      var map=Object.assign({}, customerMasterMap||{});
+      var count=0, areaAdded=0, driverAdded=0, mainUpdated=0;
+
+      // Also scan Drivers_List and Areas_List sheets if present in the workbook
+      if(!isCsv && typeof wb!=='undefined'){
+        ['Drivers_List','Drivers','DRIVER_LIST'].forEach(function(dSheet){
+          var foundName=(wb.SheetNames||[]).find(function(n){ return String(n).trim().toLowerCase()===dSheet.toLowerCase(); });
+          if(!foundName || !wb.Sheets[foundName]) return;
+          var dRaw=XLSX.utils.sheet_to_json(wb.Sheets[foundName],{header:1,defval:'',raw:false});
+          dRaw.slice(1).forEach(function(dr){
+            if(!Array.isArray(dr)) return;
+            var edited=canonLabel(dr[2]);
+            var orig=canonLabel(dr[1]);
+            var chosen=(edited && edited.toUpperCase()!=='PENDING') ? edited : orig;
+            if(chosen && chosen!=='0' && chosen.toUpperCase()!=='O'){
+              var beforeD=getAllDrivers().length;
+              ensureDriverOption(chosen);
+              if(getAllDrivers().length>beforeD) driverAdded++;
+            }
+          });
+        });
+        ['Areas_List','Areas','AREA_LIST'].forEach(function(aSheet){
+          var foundName=(wb.SheetNames||[]).find(function(n){ return String(n).trim().toLowerCase()===aSheet.toLowerCase(); });
+          if(!foundName || !wb.Sheets[foundName]) return;
+          var aRaw=XLSX.utils.sheet_to_json(wb.Sheets[foundName],{header:1,defval:'',raw:false});
+          aRaw.slice(1).forEach(function(ar){
+            if(!Array.isArray(ar)) return;
+            var edited=canonLabel(ar[2]);
+            var orig=canonLabel(ar[1]);
+            var chosen=edited || orig;
+            if(chosen){
+              var beforeA=getAllAreas().length;
+              ensureAreaOption(chosen);
+              if(getAllAreas().length>beforeA) areaAdded++;
+            }
+          });
+        });
+      }
+
+      rows.forEach(function(r){
+        var cnum=normCustNum(pickCol(r,['Customer account','C-NUM','cnum','Account','Customer ID','ID']));
+        var area=canonLabel(pickCol(r,['DESTINATION','AREA','Location','Area','City','Region']));
+        var drv=canonLabel(pickCol(r,['DRIVER','driver','Driver Name'])); if(drv==='0') drv='';
+        var dep=canonLabel(pickCol(r,['store','DEP','dep','Department'])); if(dep.toLowerCase()==='age') dep='AGE';
+        var name=canonLabel(pickCol(r,['Name','NAME OF CUSTOMER','name','Customer Name']));
+        var drvSheetName=pickCol(r,['DRIVER NAME','Driver Name','NEW/EDITED NAME (Optional)','NEW/EDITED NAME']);
+        if(drvSheetName && drvSheetName.toUpperCase()!=='PENDING') drv=drvSheetName;
+        if(!cnum && !area && !drv) return;
+        if(area){
+          var beforeAreas=getAllAreas().length;
+          ensureAreaOption(area);
+          if(getAllAreas().length>beforeAreas) areaAdded++;
+        }
+        if(drv){
+          var beforeDrv=getAllDrivers().length;
+          ensureDriverOption(drv);
+          if(getAllDrivers().length>beforeDrv) driverAdded++;
+        }
+        if(cnum){
+          if(!map[cnum]){ map[cnum]={name:name,area:area,dep:dep,driver:drv}; count++; }
+          else{
+            if(name) map[cnum].name=name;
+            if(area) map[cnum].area=area;
+            if(dep) map[cnum].dep=dep;
+            if(drv) map[cnum].driver=drv;
+          }
+        }
+      });
+
+      customerMasterMap=map;
+      saveCustomerMaster();
+
+      if(allData && allData.length){
+        allData.forEach(function(r){
+          var key=normCustNum(r['C-NUM']);
+          var m=key?customerMasterMap[key]:null;
+          if(!m) return;
+          var changed=false;
+          if(m.area && String(r['AREA']||'').trim()!==m.area){ r['AREA']=m.area; changed=true; }
+          if(m.dep && !String(r['DEP']||'').trim()){ r['DEP']=m.dep; changed=true; }
+          if(m.driver && String(r['DRIVER']||'').trim()!==m.driver){ r['DRIVER']=m.driver; changed=true; }
+          if(changed){ applyAutoRules(r); mainUpdated++; }
+        });
+        saveToSystem();
+      }
+
+      syncSelects();
+      render();
+      alert('Customer Master loaded!\nUnique customers: '+count+'\nNew Drivers added: '+driverAdded+'\nNew Areas added: '+areaAdded+'\nMain rows updated: '+mainUpdated);
+    }catch(err){
+      alert('Customer Master import error: '+(err && err.message ? err.message : err));
+    }
+  };
+  rd.readAsArrayBuffer(f); e.target.value='';
+}
+function loadMasterToForm(cnum){ var m=customerMasterMap[normCustNum(cnum)]; if(!m) return; document.getElementById('cm_NAME').value=m.name||''; document.getElementById('cm_AREA').value=m.area||''; if(m.dep) document.getElementById('cm_DEP').value=m.dep; if(m.driver) document.getElementById('cm_DRIVER').value=m.driver; }
+function saveMasterCustomer(mode){
+  var key=normCustNum(document.getElementById('cm_CNUM').value); if(!key){ alert('Enter Customer account (C-NUM)!'); return; }
+  var cur=customerMasterMap[key]||{name:'',area:'',dep:'DTH',driver:''};
+  var nameVal=document.getElementById('cm_NAME').value.trim(), areaVal=document.getElementById('cm_AREA').value.trim(), depVal=document.getElementById('cm_DEP').value.trim(), drvVal=document.getElementById('cm_DRIVER').value.trim();
+  if(mode==='NAME'){ if(!nameVal){ alert('Enter Customer Name!'); return; } cur.name=nameVal; }
+  else if(mode==='AREA'){ if(!areaVal){ alert('Enter Location / Destination!'); return; } cur.area=areaVal; ensureAreaOption(areaVal); }
+  else{ if(nameVal) cur.name=nameVal; if(areaVal){ cur.area=areaVal; ensureAreaOption(areaVal); } if(depVal) cur.dep=depVal; if(drvVal){ cur.driver=drvVal; ensureDriverOption(drvVal); } }
+  customerMasterMap[key]=cur; saveCustomerMaster(); syncSelects();
+
+  var updatedRows=0;
+  allData.forEach(function(r){
+    if(normCustNum(r['C-NUM'])===key){
+      if(mode==='NAME' && cur.name) r['NAME OF CUSTOMER']=cur.name;
+      else if(mode==='AREA' && cur.area) r['AREA']=cur.area;
+      else {
+        if(cur.name) r['NAME OF CUSTOMER']=cur.name;
+        if(cur.area) r['AREA']=cur.area;
+        if(cur.dep) r['DEP']=cur.dep;
+        if(cur.driver) r['DRIVER']=cur.driver;
+      }
+      r._isNewCust=false;
+      applyAutoRules(r);
+      updatedRows++;
+    }
+  });
+  lastNewCustList=lastNewCustList.filter(function(x){ return normCustNum(x.cnum)!==key; });
+  renderNewCustomerAlerts(lastNewCustList);
+  if(updatedRows>0){ saveToSystem(); render(); }
+
+  document.getElementById('cmMsg').innerText='Saved C-NUM '+key+' ('+mode+') | Main updated: '+updatedRows+' rows';
+  if(normCustNum(document.getElementById('new_CNUM').value)===key) autoFillCustomer(key);
+}
+function clearMasterForm(){ ['cm_CNUM','cm_NAME','cm_AREA'].forEach(function(id){ document.getElementById(id).value=''; }); document.getElementById('cmMsg').innerText=''; }
+function exportCustomerMaster(){
+  var rows=Object.keys(customerMasterMap).sort().map(function(k){ var m=customerMasterMap[k]; return {'Customer account':k,'Name':m.name||'','DESTINATION':m.area||'','DRIVER':m.driver||'','store':m.dep||''}; });
+  if(!rows.length){ alert('Customer Master is empty!'); return; }
+  if(typeof XLSX!=='undefined'){
+    var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Sheet2'); XLSX.writeFile(wb,'Al-Safa-Customer-Master-'+getToday()+'.xlsx');
+  }
+}
+
+function initPdfDb(cb){
+  if(!window.indexedDB){ if(cb) cb(); return; }
+  var req=indexedDB.open('AlSafaDB_V34',1);
+  req.onupgradeneeded=function(ev){ var db=ev.target.result; if(!db.objectStoreNames.contains('pdfs')) db.createObjectStore('pdfs',{keyPath:'key'}); };
+  req.onsuccess=function(ev){
+    idb=ev.target.result;
+    loadPdfsFromDb(function(){ applyInvoiceMatches(); render(); if(cb) cb(); });
+  };
+  req.onerror=function(){ if(cb) cb(); };
+}
+function loadPdfsFromDb(cb){
+  if(!idb){ if(cb) cb(); return; }
+  try{ var req=idb.transaction('pdfs','readonly').objectStore('pdfs').getAll(); req.onsuccess=function(){ var map={}; (req.result||[]).forEach(function(rec){ if(rec&&rec.key) map[rec.key]={name:rec.name,dataUrl:rec.dataUrl}; }); pdfFiles=map; if(cb) cb(); }; req.onerror=function(){ if(cb) cb(); }; }catch(e){ if(cb) cb(); }
+}
+function savePdfToDb(key,item){ if(!idb) return; try{ idb.transaction('pdfs','readwrite').objectStore('pdfs').put({key:key,name:item.name,dataUrl:item.dataUrl}); }catch(e){} }
+function clearPdfsInDb(cb){ pdfFiles={}; if(!idb){ if(cb) cb(); return; } try{ var req=idb.transaction('pdfs','readwrite').objectStore('pdfs').clear(); req.onsuccess=function(){ if(cb) cb(); }; req.onerror=function(){ if(cb) cb(); }; }catch(e){ if(cb) cb(); } }
+
+function downloadImportTemplate(){
+  var t=getToday();
+  var rows=[
+    COLS,
+    [1,"1001","Al Hayat Pharmacy","AGE-021979","","1","CTN","ONL","Online","Nazrul",1250.00,t,t,"DONE"],
+    [2,"1002","Care Plus Medical","INV-030746","","0","CTN","Jed-wh","Jeddah","A. Khan",-1242.00,t,t,"RETURN"]
+  ];
+  if(typeof XLSX!=='undefined'){
+    var wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),"MainTemplate");
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Customer account","Name","DESTINATION","DRIVER","store"],["2254071","شركة الريان الدولية للخدمات -جده","Jeddah","Farhat","AGE"]]),"Sheet2");
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["INV-NUMBER","STATUS"],["AGE-021979","YES"]]),"InvoiceTemplate");
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Sales Order","C-NUM","NAME OF CUSTOMER","Status","TOTAL","MODIFIED DATE"],[1,"2001","Sys Pharma","Delivered",900.00,t]]),"SystemDeliveredTemplate");
+    XLSX.writeFile(wb,"Al-Safa-Templates.xlsx");
+  }
+}
+
+function matchMissingPrefix(r, prefix){ var inv=String(r['INV-NUMBER']||'').trim().toUpperCase(); var sn=String(r['S/N']||'').trim().toUpperCase(); return inv.indexOf(prefix)===0 || sn.indexOf(prefix)===0; }
+function isMissingBackInv(r){ return !isReturn(r) && getBackInvVal(r)===''; }
+function filterMissingPrefix(prefix){ missingPrefixFilter=(missingPrefixFilter===prefix?'ALL':prefix); render(); if(missingPrefixFilter!=='ALL') document.getElementById('mainDbBox').scrollIntoView({behavior:'smooth'}); }
+
+function requestSecurity(desc, actionFn){
+  pendingSecAction=actionFn; var t=LANGS[LANG]||LANGS.EN;
+  document.getElementById('secTitle').innerText=t.secTitle; document.getElementById('secDesc').innerText=desc||t.secDesc;
+  document.getElementById('secUserLbl').innerText=t.secUserLbl; document.getElementById('secPassLbl').innerText=t.secPassLbl;
+  document.getElementById('secCancelBtn').innerText=t.btnCancelEdit; document.getElementById('secConfirmBtn').innerText=t.secConfirmBtn;
+  document.getElementById('secUser').value=''; document.getElementById('secPass').value=''; document.getElementById('secErr').innerText='';
+  document.getElementById('secBackdrop').style.display='flex'; setTimeout(function(){ document.getElementById('secUser').focus(); },50);
+}
+function closeSecurityModal(){ pendingSecAction=null; document.getElementById('secBackdrop').style.display='none'; document.getElementById('secErr').innerText=''; }
+function submitSecurity(){
+  var u=(document.getElementById('secUser').value||'').trim(), p=(document.getElementById('secPass').value||'').trim(), t=LANGS[LANG]||LANGS.EN;
+  if(u!==SEC_USER || p!==SEC_PASS){ document.getElementById('secErr').innerText=t.secInvalid; return; }
+  var fn=pendingSecAction; closeSecurityModal(); if(typeof fn==='function') fn();
+}
+
+try{ CUSTOM=JSON.parse(localStorage.getItem('alsafa_CUSTOM_V32')||'{"drivers":[],"areas":[],"deps":[]}'); }catch(e){}
+var HIDDEN_LISTS={drivers:[],areas:[],deps:[]};
+try{ HIDDEN_LISTS=JSON.parse(localStorage.getItem('alsafa_HIDDEN_LISTS_V1')||'{"drivers":[],"areas":[],"deps":[]}'); }catch(e){}
+function saveHiddenLists(){ try{ localStorage.setItem('alsafa_HIDDEN_LISTS_V1', JSON.stringify(HIDDEN_LISTS)); }catch(e){} }
+try{ CUSTOM_BACK_INV=JSON.parse(localStorage.getItem('alsafa_CUSTOM_BACK_INV_V1')||'[]'); }catch(e){}
+try{ var _s=localStorage.getItem('alsafa_SYS_V32'); if(_s) sysDelivered=JSON.parse(_s); }catch(e){}
+try{ var _n=localStorage.getItem('alsafa_DRIVER_NOTES_V32'); if(_n) driverNotes=JSON.parse(_n); }catch(e){}
+try{ var _cm=localStorage.getItem('alsafa_CUST_MASTER_V34'); if(_cm) customerMasterMap=JSON.parse(_cm); }catch(e){}
+var LANG=localStorage.getItem('alsafa_LANG')||'EN';
+var LANGS={
+  EN:{appTitle:'AL SAFA - Dispatch & Delivery Control',langLabel:'LANGUAGE',bannerNote:'Dispatch Flow: Riyadh first -> Drivers/Online -> Jeddah Store -> Pending -> System Delivered | Return: Driver=A. Khan, PACK=0 | Online: PACK=1, DONE | Invoice Match: YES',btnMainDbTab:'MAIN DATABASE',btnImportMain:'IMPORT - Main Excel / CSV',btnCustomerMaster:'Customer Master Excel',btnTemplate:'IMPORT Templates (All)',btnInvoiceFile:'Invoice File',btnInvoiceClear:'Invoice Clear',btnPdfUpload:'PDF Upload (Multiple)',btnPdfClear:'PDF Clear',btnSysImport:'SYSTEM DELIVERD - Excel Upload',btnSysClear:'System Delivered Clear',btnExport:'EXPORT',btnExportRange:'EXPORT Date Range',btnDeleteDate:'Delete Date Data',btnBackup:'BACKUP',btnRestore:'RESTORE',btnSave:'SAVE',btnFinalReport:'FINAL REPORT',btnFullPrint:'FULL PRINT',btnFinalPdf:'FINAL REPORT PDF',btnDemo:'DEMO',btnClearAll:'Clear All',btnFilterClear:'All Filter Clear',pasteLabel:'PASTE IMPORT (Main - 5-Col Excel OR Full Row):',btnPasteImport:'IMPORT FROM PASTE',missTitle:'MISSING BACK INVOICE (EMPTY)',missHint:'Click a box to filter missing invoices in Main Database',missFmt:function(p,n){return p+' '+n+' not received';},dashTitle:'DISPATCH DASHBOARD OVERVIEW',dashHint:'Click a card to filter or jump',dashTotalLbl:'Total Delivery',dashOnlineLbl:'ONLINE',dashRiyadhLbl:'Riyadh (Area)',dashDriverLbl:'OTHERS AREA',dashPendingLbl:'Pending List',dashReturnLbl:'Return Amount',dashSysLbl:'System Delivered',searchPanelTitle:'SEARCH + FILTER',searchPlaceholder:'Search - Name / Sales Order / INV / Driver',allArea:'All Area',allDep:'All DEP',allDrivers:'All Drivers',noDriver:'-- No Driver --',dateFilterLbl:'DATE',strictPendingLbl:'Strict date for Pending (Final Report shows all Pending)',driverFilterLbl:'DRIVER',btnClearDateDriver:'Clear',btnAddDriver:'Driver ADD',btnAddArea:'Area ADD',btnAddDep:'DEP ADD',btnShowLists:'Show Lists',driverActLbl:'Driver',btnDriverPdf:'This Driver PDF',btnDriverPrint:'This Driver Print',btnBackFull:'Back to Full',delivery:'DELIVERY',pending:'PENDING LIST',total:'Total Delivery Amount',date:'Date',sumDep:'Summary by DEP',prep:'Prepared By',driverSign:'Driver Sign',check:'Checked By',driverTotal:'Driver',sys:'SYSTEM DELIVERD - Show Only - NOT Added To Total',deliveredTag:'DELIVERED',note:'Note',notePlaceholder:'Write note...',editFormTitle:'EDIT FORM',btnSaveChange:'SAVE CHANGE',btnCancelEdit:'Cancel',addOrderTitle:'ADD NEW ORDER',btnAddOrder:'ADD',btnClearForm:'Clear Form',mainDbLbl:'MAIN DATABASE',sysDbLbl:'SYSTEM DELIVERD DATABASE',actionCol:'Action',editBtn:'Edit',deliverBtn:'Deliver',ordersSuffix:'orders',returnsSuffix:'returns',noRecords:'No records.',onlineHeader:'ONLINE - ALL DELIVERY',onlineTotal:'Online Total',jedHeader:'FROM JEDDAH STORE',jedTotal:'Jeddah Store Total',riyadhHeader:'AREA: RIYADH - ALL DELIVERY',riyadhTotal:'Riyadh Total',driverHeader:'DRIVER',totalLabel:'Total',pendingTotal:'Pending Total',apptBadge:'APPOINTMENT',apptToday:function(n){return 'You have '+n+' pending appointment(s) today.';},apptTomorrow:function(n){return 'You have '+n+' pending appointment(s) tomorrow.';},apptBoth:function(t,tm){return 'Today: '+t+' pending appointment(s) | Tomorrow: '+tm+' pending appointment(s).';},secTitle:'Security Verification',secDesc:'Enter Username and Password to clear/delete.',secUserLbl:'Username',secPassLbl:'Password',secConfirmBtn:'Confirm Clear',secInvalid:'Wrong Username or Password!',cols:{"S/N":"Sales Order","C-NUM":"C-NUM","NAME OF CUSTOMER":"NAME OF CUSTOMER","INV-NUMBER":"INV-NUMBER","GRP":"GRP","PACK":"PACK","CTN":"CTN","DEP":"DEP","AREA":"AREA","DRIVER":"DRIVER","T.Amount":"T.Amount","INV-DATE":"INV-DATE","D-DATE":"D-DATE","BACK INVOICE":"BACK INVOICE","Rating":"Rating"},sysCols:{sn:"Sales Order",cnum:"C-NUM",name:"NAME OF CUSTOMER",status:"Status",total:"TOTAL",mod:"MODIFIED DATE"}},
+  BN:{appTitle:'আল সাফা - ডিসপ্যাচ ও ডেলিভারি কন্ট্রোল',langLabel:'ভাষা',bannerNote:'ডিসপ্যাচ ফ্লো: সবার ওপরে রিয়াদ -> ড্রাইভার/অনলাইন -> জেদ্দা স্টোর -> পেন্ডিং -> সিস্টেম ডেলিভার্ড | রিটার্ন: ড্রাইভার=A. Khan, PACK=0 | অনলাইন: PACK=1, DONE | ইনভয়েস মিললে: YES',btnMainDbTab:'মেইন ডাটাবেস',btnImportMain:'ইম্পোর্ট - মেইন এক্সেল / CSV',btnCustomerMaster:'কাস্টমার মাস্টার এক্সেল',btnTemplate:'ইম্পোর্ট টেম্পলেট (সব)',btnInvoiceFile:'ইনভয়েস ফাইল',btnInvoiceClear:'ইনভয়েস ক্লিয়ার',btnPdfUpload:'পিডিএফ আপলোড (একাধিক)',btnPdfClear:'পিডিএফ ক্লিয়ার',btnSysImport:'সিস্টেম ডেলিভার্ড - এক্সেল আপলোড',btnSysClear:'সিস্টেম ডেলিভার্ড ক্লিয়ার',btnExport:'এক্সপোর্ট',btnExportRange:'ডেট রেঞ্জ এক্সপোর্ট',btnDeleteDate:'নির্দিষ্ট ডেট ডিলিট',btnBackup:'ব্যাকআপ',btnRestore:'রিস্টোর',btnSave:'সেভ',btnFinalReport:'ফাইনাল রিপোর্ট',btnFullPrint:'ফুল প্রিন্ট',btnFinalPdf:'ফাইনাল রিপোর্ট পিডিএফ',btnDemo:'ডেমো',btnClearAll:'সব ক্লিয়ার',btnFilterClear:'অল ফিল্টার ক্লিয়ার',pasteLabel:'পেস্ট ইম্পোর্ট (মেইন - ৫-কলাম এক্সেল বা ফুল রো):',btnPasteImport:'পেস্ট থেকে ইম্পোর্ট',missTitle:'খালি ব্যাক ইনভয়েস (আসেনি)',missHint:'মেইন ডাটাবেসে ফিল্টার করতে যেকোনো বক্সে ক্লিক করুন',missFmt:function(p,n){return p+' '+n+' টা আসেনি';},dashTitle:'ডিসপ্যাচ ড্যাশবোর্ড ওভারভিউ',dashHint:'ফিল্টার বা জাম্প করতে কার্ডে ক্লিক করুন',dashTotalLbl:'মোট ডেলিভারি',dashOnlineLbl:'অনলাইন',dashRiyadhLbl:'রিয়াদ (এরিয়া)',dashDriverLbl:'অন্যান্য এরিয়া',dashPendingLbl:'পেন্ডিং লিস্ট',dashReturnLbl:'রিটার্ন অ্যামাউন্ট',dashSysLbl:'সিস্টেম ডেলিভার্ড',searchPanelTitle:'সার্চ + ফিল্টার',searchPlaceholder:'সার্চ - নাম / সেলস অর্ডার / ইনভয়েস / ড্রাইভার',allArea:'সব এরিয়া',allDep:'সব ডিপ',allDrivers:'সব ড্রাইভার',noDriver:'-- ড্রাইভার নেই --',dateFilterLbl:'তারিখ',strictPendingLbl:'পেন্ডিং-ও শুধু সিলেক্ট করা তারিখে (ফাইনাল রিপোর্টে সব পেন্ডিং আসবে)',driverFilterLbl:'ড্রাইভার',btnClearDateDriver:'ক্লিয়ার',btnAddDriver:'ড্রাইভার যোগ',btnAddArea:'এরিয়া যোগ',btnAddDep:'ডিপ যোগ',btnShowLists:'লিস্ট দেখুন',driverActLbl:'ড্রাইভার',btnDriverPdf:'এই ড্রাইভার পিডিএফ',btnDriverPrint:'এই ড্রাইভার প্রিন্ট',btnBackFull:'সম্পূর্ণ রিপোর্টে ফিরুন',delivery:'ডেলিভারি',pending:'পেন্ডিং লিস্ট',total:'মোট ডেলিভারি পরিমাণ',date:'তারিখ',sumDep:'ডিইপি অনুযায়ী সারাংশ',prep:'প্রস্তুতকারী',driverSign:'ড্রাইভার স্বাক্ষর',check:'পরীক্ষাকারী',driverTotal:'ড্রাইভার',sys:'সিস্টেম ডেলিভার্ড - শুধু দেখাবে - টোটালে যোগ হবে না',deliveredTag:'ডেলিভার্ড',note:'নোট',notePlaceholder:'নোট লিখুন...',editFormTitle:'এডিট ফর্ম',btnSaveChange:'পরিবর্তন সেভ করুন',btnCancelEdit:'বাতিল',addOrderTitle:'নতুন অর্ডার যোগ',btnAddOrder:'যোগ করুন',btnClearForm:'ফর্ম ক্লিয়ার',mainDbLbl:'মেইন ডাটাবেস',sysDbLbl:'সিস্টেম ডেলিভার্ড ডাটাবেস',actionCol:'অ্যাকশন',editBtn:'এডিট',deliverBtn:'ডেলিভার',ordersSuffix:'অর্ডার',returnsSuffix:'রিটার্ন',noRecords:'কোনো রেকর্ড নেই।',onlineHeader:'অনলাইন - সব ডেলিভারি',onlineTotal:'অনলাইন মোট',jedHeader:'FROM JEDDAH STORE',jedTotal:'Jeddah Store Total',riyadhHeader:'এরিয়া: রিয়াদ - সব ডেলিভারি',riyadhTotal:'রিয়াদ মোট',driverHeader:'ড্রাইভার',totalLabel:'মোট',pendingTotal:'পেন্ডিং মোট',apptBadge:'অ্যাপয়েন্টমেন্ট',apptToday:function(n){return 'আজ আপনার '+n+'টি পেন্ডিং অ্যাপয়েন্টমেন্ট আছে।';},apptTomorrow:function(n){return 'আগামীকাল আপনার '+n+'টি পেন্ডিং অ্যাপয়েন্টমেন্ট আছে।';},apptBoth:function(t,tm){return 'আজ আপনার '+t+'টি এবং আগামীকাল আপনার '+tm+'টি পেন্ডিং অ্যাপয়েন্টমেন্ট আছে।';},secTitle:'সিকিউরিটি ভেরিফিকেশন',secDesc:'ক্লিয়ার বা ডিলিট করতে ইউজারনেম ও পাসওয়ার্ড দিন।',secUserLbl:'ইউজারনেম',secPassLbl:'পাসওয়ার্ড',secConfirmBtn:'ক্লিয়ার নিশ্চিত করুন',secInvalid:'ইউজারনেম বা পাসওয়ার্ড ভুল!',cols:{"S/N":"সেলস অর্ডার","C-NUM":"সি-নম্বর","NAME OF CUSTOMER":"কাস্টমারের নাম","INV-NUMBER":"ইনভয়েস নম্বর","GRP":"গ্রুপ","PACK":"প্যাক","CTN":"কার্টন","DEP":"ডিইপি","AREA":"এরিয়া","DRIVER":"ড্রাইভার","T.Amount":"মোট পরিমাণ","INV-DATE":"ইনভয়েস তারিখ","D-DATE":"ডেলিভারি তারিখ","BACK INVOICE":"ব্যাক ইনভয়েস","Rating":"রেটিং"},sysCols:{sn:"সেলস অর্ডার",cnum:"সি-নম্বর",name:"কাস্টমারের নাম",status:"স্ট্যাটাস",total:"মোট",mod:"আপডেট তারিখ"}}
+};
+
+function setLanguage(l){ LANG=l; try{localStorage.setItem('alsafa_LANG',l);}catch(e){} applyLanguage(); render(); }
+function applyLanguage(){
+  var t=LANGS[LANG]||LANGS.EN; document.body.setAttribute('dir', LANG==='AR'?'rtl':'ltr'); document.getElementById('langSelect').value=LANG;
+  var textIds=['appTitle','langLabel','bannerNote','btnMainDbTab','btnImportMain','btnCustomerMaster','btnTemplate','btnInvoiceFile','btnInvoiceClear','btnPdfUpload','btnPdfClear','btnSysImport','btnSysClear','btnExport','btnExportRange','btnDeleteDate','btnBackup','btnRestore','btnSave','btnFinalReport','btnFullPrint','btnFinalPdf','btnDemo','btnClearAll','btnFilterClear','pasteLabel','btnPasteImport','missTitle','missHint','dashTitle','dashHint','dashTotalLbl','dashOnlineLbl','dashRiyadhLbl','dashDriverLbl','dashPendingLbl','dashReturnLbl','dashSysLbl','searchPanelTitle','dateFilterLbl','strictPendingLbl','driverFilterLbl','btnClearDateDriver','btnShowLists','driverActLbl','btnDriverPdf','btnDriverPrint','btnBackFull','sumDepLabel','prepLabel','driverSignLabel','checkLabel','editFormTitle','btnSaveChange','btnCancelEdit','addOrderTitle','btnAddOrder','btnClearForm','mainDbLbl','sysDbLbl','apptBadge'];
+  textIds.forEach(function(id){ var el=document.getElementById(id); if(el&&t[id]!=null) el.innerText=t[id]; });
+  document.getElementById('globalSearch').placeholder=t.searchPlaceholder;
+  document.getElementById('deliveryTitle').innerText=t.delivery; document.getElementById('pendingTitle').innerText=t.pending;
+  document.getElementById('sysTitle').innerText=t.sys; document.getElementById('dateLabel').innerText=t.date;
+  document.getElementById('reportTitle').innerText=(driverFilter==='ALL'?t.total:t.driverTotal+' '+driverFilter+' - '+t.total);
+  if(dbOnlyMode){ var b=document.getElementById('btnMainDbTab'); if(b) b.innerText='SHOW ALL'; }
+  updateUndoButton();
+}
+function saveCustom(){ try{localStorage.setItem('alsafa_CUSTOM_V32',JSON.stringify(CUSTOM));}catch(e){} syncSelects(); render(); }
+function saveNow(){ allData.forEach(applyAutoRules); applyInvoiceMatches(); saveToSystem(); render(); alert('Saved!'); }
+function refreshPageNow(){
+  var btn = document.getElementById('refreshBtn');
+  if(btn){ btn.disabled = true; btn.innerText = 'Refreshing...'; }
+  try{ saveToSystem(); }catch(e){}
+  setTimeout(function(){ window.location.reload(); }, 120);
+}
+function openReplaceModal(){
+  var dd=document.getElementById('driverDropdownTop');
+  var repField=document.getElementById('repField');
+  var repFind=document.getElementById('repFind');
+  var repWith=document.getElementById('repWith');
+  var repErr=document.getElementById('repErr');
+  if(repField) repField.value='DRIVER';
+  if(repFind) repFind.value=(dd && dd.value && dd.value!=='ALL') ? dd.value : '';
+  if(repWith) repWith.value='';
+  if(repErr) repErr.innerText='';
+  document.getElementById('replaceBackdrop').style.display='flex';
+  setTimeout(function(){ if(repFind) repFind.focus(); }, 40);
+}
+function closeReplaceModal(){
+  var b=document.getElementById('replaceBackdrop');
+  if(b) b.style.display='none';
+}
+function replaceStrValue(val, findStr, repStr, caseSens, exactMatch){
+  var s=String(val==null?'':val);
+  if(!s) return {changed:false, value:s};
+  if(exactMatch){
+    var match=caseSens ? (s===findStr) : (s.toLowerCase()===findStr.toLowerCase());
+    return match ? {changed:true, value:repStr} : {changed:false, value:s};
+  }
+  if(caseSens){
+    if(s.indexOf(findStr)===-1) return {changed:false, value:s};
+    return {changed:true, value:s.split(findStr).join(repStr)};
+  }
+  var escReg=findStr.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  var re=new RegExp(escReg,'gi');
+  if(!re.test(s)) return {changed:false, value:s};
+  return {changed:true, value:s.replace(new RegExp(escReg,'gi'), repStr)};
+}
+function runFindReplace(){
+  var field=document.getElementById('repField').value;
+  var findVal=canonLabel(document.getElementById('repFind').value);
+  var repVal=canonLabel(document.getElementById('repWith').value);
+  var caseSens=Boolean(document.getElementById('repCaseSensitive').checked);
+  var exactMatch=Boolean(document.getElementById('repExactMatch').checked);
+  var errEl=document.getElementById('repErr');
+  if(!findVal){ errEl.innerText='Find What লিখুন।'; return; }
+  if(findVal===repVal && caseSens){ errEl.innerText='পুরনো ও নতুন লেখা একই।'; return; }
+
+  pushUndoSnapshot('Replace '+field+': '+findVal+' -> '+repVal);
+  var mainCount=0, masterCount=0, listCount=0;
+  var targetCols = (field==='ALL_TEXT') ? COLS.slice() : [field];
+
+  allData.forEach(function(r){
+    targetCols.forEach(function(c){
+      if(c==='T.Amount') return;
+      var res=replaceStrValue(r[c], findVal, repVal, caseSens, exactMatch);
+      if(res.changed){ r[c]=res.value; mainCount++; }
+    });
+  });
+
+  Object.keys(customerMasterMap).forEach(function(k){
+    var m=customerMasterMap[k]; if(!m) return;
+    var checks=[];
+    if(field==='DRIVER'||field==='ALL_TEXT') checks.push('driver');
+    if(field==='AREA'||field==='ALL_TEXT') checks.push('area');
+    if(field==='DEP'||field==='ALL_TEXT') checks.push('dep');
+    if(field==='NAME OF CUSTOMER'||field==='ALL_TEXT') checks.push('name');
+    checks.forEach(function(prop){
+      var res=replaceStrValue(m[prop], findVal, repVal, caseSens, exactMatch);
+      if(res.changed){ m[prop]=res.value; masterCount++; }
+    });
+  });
+
+  function updateListKind(kind, baseList){
+    var arr=dedupListCaseInsensitive((baseList||[]).concat(CUSTOM[kind]||[]));
+    var nextCustom=[];
+    arr.forEach(function(item){
+      var res=replaceStrValue(item, findVal, repVal, caseSens, exactMatch);
+      if(res.changed){
+        listCount++;
+        if(res.value && nextCustom.indexOf(res.value)===-1) nextCustom.push(res.value);
+      } else if((CUSTOM[kind]||[]).some(function(x){return canonKey(x)===canonKey(item);})){
+        nextCustom.push(item);
+      }
+    });
+    if(repVal && listCount>0 && nextCustom.indexOf(repVal)===-1) nextCustom.push(repVal);
+    CUSTOM[kind]=dedupListCaseInsensitive(nextCustom);
+    var fk=canonKey(findVal);
+    HIDDEN_LISTS[kind]=(HIDDEN_LISTS[kind]||[]).filter(function(x){return canonKey(x)!==fk;});
+  }
+  if(field==='DRIVER'||field==='ALL_TEXT') updateListKind('drivers', DRIVER_LIST);
+  if(field==='AREA'||field==='ALL_TEXT') updateListKind('areas', AREA_LIST);
+  if(field==='DEP'||field==='ALL_TEXT') updateListKind('deps', DEP_LIST);
+
+  if(field==='DRIVER' && driverFilter && canonKey(driverFilter)===canonKey(findVal)){
+    driverFilter=repVal||'ALL';
+    var dd=document.getElementById('driverDropdownTop');
+    if(dd) dd.value=driverFilter;
+    var dn=document.getElementById('driverActionName');
+    if(dn) dn.innerText=driverFilter;
+  }
+
+  saveHiddenLists();
+  saveToSystem();
+  saveCustom();
+  closeReplaceModal();
+  alert('Replace সম্পন্ন!\nMain Rows: '+mainCount+'\nCustomer Master: '+masterCount+'\nLists: '+listCount);
+}
+
+function saveToSystem(){ try{localStorage.setItem('alsafa_ALL_V32',JSON.stringify(allData));}catch(e){} try{localStorage.setItem('alsafa_SYS_V32',JSON.stringify(sysDelivered));}catch(e){} try{localStorage.setItem('alsafa_DRIVER_NOTES_V32',JSON.stringify(driverNotes));}catch(e){} saveCustomerMaster(); saveInvoiceMap(); }
+function loadFromSystem(){
+  var keys=['alsafa_ALL_V32','alsafa_ALL_V31','alsafa_dispatch_main'];
+  for(var i=0;i<keys.length;i++){
+    try{ var s=localStorage.getItem(keys[i]); if(s){ var arr=JSON.parse(s); if(Array.isArray(arr)&&arr.length){ allData=arr; break; } } }catch(e){}
+  }
+  loadInvoiceMap();
+  allData.forEach(applyAutoRules);
+  applyInvoiceMatches();
+  saveToSystem();
+  finalData=allData.slice();
+}
+function canonLabel(v){ return String(v==null?'':v).replace(/\s+/g,' ').trim(); }
+function canonKey(v){ return canonLabel(v).toLowerCase(); }
+function dedupListCaseInsensitive(arr){
+  var map={};
+  (arr||[]).forEach(function(v){
+    var lbl=canonLabel(v);
+    var k=canonKey(lbl);
+    if(!k) return;
+    if(!map[k]) map[k]=lbl;
+  });
+  return Object.keys(map).map(function(k){ return map[k]; });
+}
+function getAllDrivers(){
+  var hidden={}; (HIDDEN_LISTS.drivers||[]).forEach(function(x){ hidden[canonKey(x)]=1; });
+  var customKeys={}; (CUSTOM.drivers||[]).forEach(function(x){ customKeys[canonKey(x)]=1; });
+  var map={};
+  function addVal(v, allowHidden){
+    var lbl=canonLabel(v); var k=canonKey(lbl);
+    if(!k) return;
+    if(!allowHidden && hidden[k] && !customKeys[k]) return;
+    if(!map[k]) map[k]=lbl;
+  }
+  DRIVER_LIST.forEach(function(x){ addVal(x, false); });
+  (CUSTOM.drivers||[]).forEach(function(x){ addVal(x, true); });
+  allData.forEach(function(r){ addVal(r['DRIVER'], false); });
+  Object.keys(customerMasterMap).forEach(function(k){ addVal(customerMasterMap[k] && customerMasterMap[k].driver, false); });
+  return Object.keys(map).map(function(k){ return map[k]; }).sort(function(a,b){ return a.localeCompare(b); });
+}
+function getAllDeps(){
+  var map={};
+  function addVal(v){ var lbl=canonLabel(v); var k=canonKey(lbl); if(k && !map[k]) map[k]=lbl; }
+  DEP_LIST.forEach(addVal);
+  (CUSTOM.deps||[]).forEach(addVal);
+  return Object.keys(map).map(function(k){ return map[k]; });
+}
+function getAllAreas(){
+  var map={};
+  function addVal(v){ var lbl=canonLabel(v); var k=canonKey(lbl); if(k && !map[k]) map[k]=lbl; }
+  AREA_LIST.forEach(addVal);
+  (CUSTOM.areas||[]).forEach(addVal);
+  allData.forEach(function(r){ addVal(r['AREA']); });
+  Object.keys(customerMasterMap).forEach(function(k){ addVal(customerMasterMap[k] && customerMasterMap[k].area); });
+  return Object.keys(map).map(function(k){ return map[k]; }).sort(function(a,b){ return a.localeCompare(b); });
+}
+function getDriverNoteKey(sectionKey){ return (getReportDate()||'ALL')+'::'+String(sectionKey||'').trim(); }
+function setDriverNote(sectionKey,val){ driverNotes[getDriverNoteKey(sectionKey)]=val; try{ localStorage.setItem('alsafa_DRIVER_NOTES_V32',JSON.stringify(driverNotes)); }catch(e){} }
+function getDriverNote(sectionKey){ var k=getDriverNoteKey(sectionKey); if(driverNotes[k]!=null) return driverNotes[k]; return driverNotes['ALL::'+String(sectionKey||'').trim()]||''; }
+var DEFAULT_NOTE_PRESETS=['Transfer: Riyadh -> Jeddah','Transfer: Jeddah -> Riyadh','Sent to Office via Driver','Sent to Office via Salesman','No-comment','Delivered','Pending','Call Customer','Rescheduled','Partial Delivery','Return'];
+var CUSTOM_NOTE_PRESETS=[];
+try{ CUSTOM_NOTE_PRESETS=JSON.parse(localStorage.getItem('alsafa_CUSTOM_NOTES_V1')||'[]'); }catch(e){}
+function saveCustomNotePresets(){ try{ localStorage.setItem('alsafa_CUSTOM_NOTES_V1', JSON.stringify(CUSTOM_NOTE_PRESETS)); }catch(e){} }
+function getAllNotePresets(){
+  var map={};
+  DEFAULT_NOTE_PRESETS.forEach(function(n){ map[n]=1; });
+  (CUSTOM_NOTE_PRESETS||[]).forEach(function(n){ var c=String(n||'').trim(); if(c) map[c]=1; });
+  return Object.keys(map);
+}
+function addCustomNoteFromBar(sectionKey, btn){
+  var bar=btn && btn.closest('.driver-note-bar');
+  var inp=bar && bar.querySelector('.driver-note-input');
+  var typed=inp ? String(inp.value||'').trim() : '';
+  var val=prompt('নতুন নোট সেভ করুন (ড্রপডাউনে যুক্ত হবে):', typed || 'Transfer: Riyadh -> Jeddah');
+  if(!val) return;
+  var clean=val.trim();
+  if(!clean) return;
+  if(getAllNotePresets().indexOf(clean)===-1){
+    CUSTOM_NOTE_PRESETS.push(clean);
+    saveCustomNotePresets();
+  }
+  setDriverNote(sectionKey, clean);
+  render();
+}
+function deleteCustomNoteFromBar(sectionKey, btn){
+  var bar=btn && btn.closest('.driver-note-bar');
+  var sel=bar && bar.querySelector('select');
+  var cur=sel ? String(sel.value||'').trim() : '';
+  if(!cur){ alert('আগে ড্রপডাউন থেকে একটি কাস্টম নোট সিলেক্ট করুন।'); return; }
+  if(DEFAULT_NOTE_PRESETS.indexOf(cur)!==-1){ alert('ডিফল্ট নোট ('+cur+') ডিলিট করা যাবে না।'); return; }
+  if(!confirm('"'+cur+'" নোটটি ড্রপডাউন থেকে রিমুভ করবেন?')) return;
+  CUSTOM_NOTE_PRESETS=CUSTOM_NOTE_PRESETS.filter(function(x){ return String(x).trim()!==cur; });
+  saveCustomNotePresets();
+  render();
+}
+function onNoteDropdownChange(sectionKey,sel){
+  if(sel.value){
+    setDriverNote(sectionKey,sel.value);
+    var inp=sel.parentElement && sel.parentElement.querySelector('.driver-note-input');
+    if(inp) inp.value=sel.value;
+  }
+}
+function renderNoteBar(sectionKey,labelText,placeholderText){
+  var noteVal=getDriverNote(sectionKey);
+  var safeKey=esc(sectionKey).replace(/'/g,"\\'");
+  var presets=getAllNotePresets();
+  var opts=['<option value="">-- Select / Custom Note --</option>'].concat(presets.map(function(p){
+    return '<option value="'+esc(p)+'" '+(noteVal===p?'selected':'')+'>'+esc(p)+'</option>';
+  }));
+  if(noteVal && presets.indexOf(noteVal)===-1){
+    opts.push('<option value="'+esc(noteVal)+'" selected>'+esc(noteVal)+'</option>');
+  }
+  return '<div class="driver-note-bar">'+
+    '<label>'+esc(labelText)+':</label>'+
+    '<select class="no-print" style="padding:4px 6px;border:1.5px solid #64748B;border-radius:7px;font-weight:700;margin:0;max-width:230px" onchange="onNoteDropdownChange(\''+safeKey+'\',this)">'+opts.join('')+'</select>'+
+    '<input class="driver-note-input" value="'+esc(noteVal)+'" placeholder="'+esc(placeholderText||'Write transfer / office / driver note...')+'" oninput="setDriverNote(\''+safeKey+'\',this.value)">'+
+    '<button type="button" class="btn-green no-print" style="padding:4px 9px;font-size:11px;margin:0" onclick="addCustomNoteFromBar(\''+safeKey+'\',this)">+ Add Note</button>'+
+    '<button type="button" class="btn-grey no-print" style="padding:4px 8px;font-size:11px;margin:0" onclick="deleteCustomNoteFromBar(\''+safeKey+'\',this)" title="Delete custom note">✕</button>'+
+    '</div>';
+}
+
+function focusAndRenderSearch(){ var el=document.getElementById('globalSearch'); el.focus(); render(); }
+function clearSearchBox(){
+  document.getElementById('globalSearch').value='';
+  document.getElementById('snFilter').value='';
+  var cal=document.getElementById('invDateCalPicker'); if(cal) cal.value='';
+  var hid=document.getElementById('invDateFilter'); if(hid) hid.value='';
+  missingPrefixFilter='ALL'; returnFilterOnly=false; render();
+}
+function quickFilterArea(area){ isFinalReport=false; missingPrefixFilter='ALL'; returnFilterOnly=false; areaFilter=area; document.getElementById('filterArea').value=area; render(); document.getElementById('reportPage').scrollIntoView({behavior:'smooth'}); }
+function quickFilterReturn(){ returnFilterOnly=!returnFilterOnly; missingPrefixFilter='ALL'; render(); document.getElementById('mainDbBox').scrollIntoView({behavior:'smooth'}); }
+function quickSearchPending(){ missingPrefixFilter='ALL'; returnFilterOnly=false; document.getElementById('globalSearch').value='PENDING'; render(); document.getElementById('pendingTitle').scrollIntoView({behavior:'smooth'}); }
+function clearSystem(){ requestSecurity('Clear ALL data (Main, System Delivered, Notes)?', function(){ pushUndoSnapshot('Clear All Data'); try{localStorage.removeItem('alsafa_ALL_V32'); localStorage.removeItem('alsafa_SYS_V32'); localStorage.removeItem('alsafa_DRIVER_NOTES_V32'); localStorage.removeItem('alsafa_INV_MAP_V34');}catch(e){} allData=[]; sysDelivered=[]; invoiceMap={}; driverNotes={}; lastNewCustList=[]; recentPastedKeys={}; isFinalReport=false; missingPrefixFilter='ALL'; returnFilterOnly=false; renderNewCustomerAlerts([]); document.getElementById('invoiceStatus').innerText='Invoice: Cleared.'; render(); }); }
+function clearSys(){ requestSecurity('Clear System Delivered database?', function(){ pushUndoSnapshot('Clear System Delivered'); sysDelivered=[]; saveToSystem(); render(); document.getElementById('sysStatus').innerText='System Delivered: Cleared.'; }); }
+function clearInvoice(){ requestSecurity('Clear Invoice matches?', function(){ pushUndoSnapshot('Clear Invoice Matches'); invoiceMap={}; try{ localStorage.removeItem('alsafa_INV_MAP_V34'); }catch(e){} allData.forEach(function(r){ if(getBackInvVal(r).toUpperCase()==='YES') r['BACK INVOICE']=''; applyAutoRules(r); }); saveToSystem(); document.getElementById('invoiceStatus').innerText='Invoice: Cleared.'; render(); }); }
+function clearPdf(){ if(!Object.keys(pdfFiles).length){ document.getElementById('pdfStatus').innerText='PDF: Cleared.'; return; } requestSecurity('Clear ALL attached PDF files?', function(){ clearPdfsInDb(function(){ document.getElementById('pdfStatus').innerText='PDF: Cleared.'; render(); }); }); }
+function filterAreaChange(v){areaFilter=v; render();}
+function filterDepChange(v){depFilter=v; render();}
+function clearAllFilters(){
+  areaFilter='ALL'; depFilter='ALL'; driverFilter='ALL'; ddateFilter='ALL'; missingPrefixFilter='ALL'; returnFilterOnly=false; isFinalReport=false;
+  ['globalSearch','snFilter','calendarFilter','exportFromDate','exportToDate','invDateCalPicker','invDateFilter'].forEach(function(id){var el=document.getElementById(id); if(el) el.value='';});
+  ['driverDropdownTop','filterArea','filterDep'].forEach(function(id){var el=document.getElementById(id); if(el) el.value='ALL';});
+  document.getElementById('driverAction').style.display='none'; applyLanguage(); render();
+}
+function clearDateDriver(){
+  ddateFilter='ALL'; driverFilter='ALL'; missingPrefixFilter='ALL'; returnFilterOnly=false; isFinalReport=false;
+  ['calendarFilter','invDateCalPicker','invDateFilter'].forEach(function(id){var el=document.getElementById(id); if(el) el.value='';});
+  document.getElementById('driverDropdownTop').value='ALL'; document.getElementById('driverAction').style.display='none'; applyLanguage(); render();
+}
+function setDateFromCalendar(val){ if(!val) ddateFilter='ALL'; else { var p=val.split('-'); ddateFilter=p[2]+'-'+p[1]+'-'+p[0].slice(2); } render(); }
+function setDriver(d){ driverFilter=d; isFinalReport=false; document.getElementById('driverAction').style.display=(d!=='ALL'?'block':'none'); document.getElementById('driverActionName').innerText=d; applyLanguage(); render(); }
+function makeFinalReport(){ var keepDate=ddateFilter, keepCal=document.getElementById('calendarFilter').value; areaFilter='ALL'; depFilter='ALL'; driverFilter='ALL'; missingPrefixFilter='ALL'; returnFilterOnly=false; document.getElementById('globalSearch').value=''; document.getElementById('snFilter').value=''; document.getElementById('driverDropdownTop').value='ALL'; document.getElementById('filterArea').value='ALL'; document.getElementById('filterDep').value='ALL'; document.getElementById('driverAction').style.display='none'; ddateFilter=keepDate; document.getElementById('calendarFilter').value=keepCal; isFinalReport=true; finalData=allData.slice(); saveToSystem(); applyLanguage(); render(); document.getElementById('reportPage').scrollIntoView({behavior:'smooth'}); }
+function printFinalReport(){ isFinalReport=true; render(); setTimeout(function(){ window.print(); },300); }
+function buildGlobalRatingMap(allDeliveryRows){ var totalsByCustomer={}; allDeliveryRows.forEach(function(r,i){ var cust=String(r['C-NUM']||r['NAME OF CUSTOMER']||i).trim().toLowerCase(); totalsByCustomer[cust]=(totalsByCustomer[cust]||0)+parseAmount(r['T.Amount']); }); var vals=[]; Object.keys(totalsByCustomer).forEach(function(k){ var v=totalsByCustomer[k]; if(v>0&&vals.indexOf(v)===-1) vals.push(v); }); vals.sort(function(a,b){return b-a;}); var tierByAmt={}; if(vals[0]!=null) tierByAmt[vals[0]]='★★★'; if(vals[1]!=null) tierByAmt[vals[1]]='★★☆'; if(vals[2]!=null) tierByAmt[vals[2]]='★☆☆'; var map=new Map(); allDeliveryRows.forEach(function(r,i){ var cust=String(r['C-NUM']||r['NAME OF CUSTOMER']||i).trim().toLowerCase(); map.set(r, tierByAmt[totalsByCustomer[cust]]||''); }); return map; }
+function printDriver(){ if(driverFilter==='ALL'){ alert('Select a Driver first!'); return; } var rows=sortRowsByInvoiceOrder(allData.filter(function(r){ return !isReturn(r)&&String(r['DRIVER']||'').trim()===driverFilter&&!isPending(r)&&!isNoDep(r)&&(ddateFilter==='ALL'||normDateStr(r['D-DATE'])===ddateFilter); })); var total=rows.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0); var byDep={}; rows.forEach(function(r){ var p=String(r['DEP']||'Other').trim()||'Other'; byDep[p]=(byDep[p]||0)+parseAmount(r['T.Amount']); }); var depRowsHtml=Object.keys(byDep).map(function(k){ var pct=total?((byDep[k]/total)*100).toFixed(1)+'%':'0.0%'; return '<tr><td>'+esc(k)+'</td><td>'+fmt(byDep[k])+'</td><td class="dep-pct">'+pct+'</td></tr>'; }).join(''); var t=LANGS[LANG]||LANGS.EN, ratingMap=buildGlobalRatingMap(rows); var riyadhRows=rows.filter(function(r){ return !isOnlineArea(r)&&!isJedWh(r)&&isRiyadh(r); }); var onlineRows=rows.filter(function(r){ return isOnlineArea(r); }); var otherRows=rows.filter(function(r){ return !isOnlineArea(r)&&!isJedWh(r)&&!isRiyadh(r); }); var jedRows=rows.filter(function(r){ return !isOnlineArea(r)&&isJedWh(r); }); var bodySections=''; if(riyadhRows.length){ var rSum=riyadhRows.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0); bodySections+='<div class="riyadh-header"><span>'+esc(t.riyadhHeader)+'</span><span>'+fmt(rSum)+' S.R</span></div>'+tableHTML(riyadhRows,t.riyadhTotal,true,riyadhRows.map(function(r){return ratingMap.get(r)||'';})); } if(onlineRows.length){ var oSum=onlineRows.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0); bodySections+='<div class="online-header"><span>'+esc(t.onlineHeader)+'</span><span>'+fmt(oSum)+' S.R</span></div>'+tableHTML(onlineRows,t.onlineTotal,true,onlineRows.map(function(r){return ratingMap.get(r)||'';})); } if(otherRows.length){ bodySections+=tableHTML(otherRows,t.totalLabel,true,otherRows.map(function(r){return ratingMap.get(r)||'';})); } if(jedRows.length){ var jSum=jedRows.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0); bodySections+='<div class="jed-header"><span>'+esc(t.jedHeader)+'</span><span>'+fmt(jSum)+' S.R</span></div>'+tableHTML(jedRows,t.jedTotal,true,jedRows.map(function(r){return ratingMap.get(r)||'';})); } var noteVal=getDriverNote(driverFilter)||getDriverNote('SECTION_RIYADH')||getDriverNote('SECTION_ONLINE')||getDriverNote('SECTION_JEDWH')||'', dirAttr=LANG==='AR'?' dir="rtl"':''; var html='<html><head><meta charset="UTF-8"><title>Driver '+esc(driverFilter)+'</title><style>body{font-family:Arial;padding:14px;background:#fff;font-size:12px}table{border-collapse:collapse;width:100%}th,td{border:1.2px solid #334155;padding:5px;text-align:center;font-size:12px}th{background:#0F2A44;color:#FEF08A;-webkit-print-color-adjust:exact;print-color-adjust:exact}td.name{text-align:left;font-weight:700;max-width:260px;white-space:normal}.rating-cell{color:#D97706;font-weight:900;letter-spacing:1px}.total-row td{background:#E0F2FE!important;font-weight:900;border-top:3px solid #0F2A44}.dep-pct{color:#0369A1;font-weight:900;background:#F0F9FF}.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0284C7;padding-bottom:8px}.brand-wrap{display:flex;align-items:center;gap:12px}.brand-sub{font-size:12px;font-weight:700;color:#334155;margin-top:2px}.sop-tag{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:8px;background:#F3E8FF;border:1.5px solid #7A0C6E;color:#7A0C6E;font-weight:900;font-size:12px}.top-total{background:#0F2A44;color:#7DD3FC;padding:8px 14px;font-weight:900;font-size:16px;border-radius:8px;display:inline-block;border:1.5px solid #38BDF8}.sum-wrap{display:flex;justify-content:flex-end;margin-top:8px}.sum-wrap table{width:auto;min-width:250px}h2{border-left:5px solid #0284C7;padding:8px 12px;background:#F0F9FF;color:#0F2A44;margin-top:14px}.online-header{background:#0E7490;color:#fff;font-weight:900;padding:8px 10px;display:flex;justify-content:space-between;margin-top:10px}.jed-header{background:#7A0C6E;color:#fff;font-weight:900;padding:8px 10px;display:flex;justify-content:space-between;margin-top:10px}.riyadh-header{background:#047857;color:#fff;font-weight:900;padding:8px 10px;display:flex;justify-content:space-between;margin-top:10px}.note-box{padding:8px 10px;background:#F8FAFC;border:1.2px solid #334155;border-top:0;font-weight:700;margin-bottom:8px}.credit-footer{margin-top:16px;padding-top:8px;border-top:2px solid #0F2A44;display:flex;justify-content:flex-end}.credit-card{width:auto;max-width:390px;background:linear-gradient(135deg,#F8FAFC 0%,#E0F2FE 50%,#F3E8FF 100%);border:1.5px solid #0284C7;border-radius:11px;padding:7px 14px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.credit-eyebrow{font-size:7.5px;font-weight:900;letter-spacing:.8px;color:#0E7490;text-transform:uppercase;margin-bottom:2px}.credit-title{font-size:9px;font-weight:800;color:#334155;margin-bottom:5px}.credit-names{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:nowrap}.credit-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:900;letter-spacing:.2px;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}.credit-human{background:linear-gradient(135deg,#0F2A44,#1D4ED8);color:#FFFFFF}.credit-ai{background:linear-gradient(135deg,#6D28D9,#0E7490);color:#FFFFFF}.credit-amp{font-size:12px;font-weight:900;color:#7A0C6E}.credit-sub{font-size:8px;font-weight:700;color:#475569;margin-top:5px}</style></head><body'+dirAttr+'><div class="hdr"><div class="brand-wrap"><img src="1000052783.png" style="height:60px" onerror="this.style.display=\'none\'"><div><div style="font-size:28px;font-weight:900;color:#7A0C6E">AL-SAFA <span style="color:#0284C7;font-size:15px">UNITED</span></div><div>شركة مستودع الصفا للأدوية المحدودة</div><div class="brand-sub">Al-Safa Store CO. For Pharmaceuticals LTD</div><div>C.R.-1010194208</div><div>Address: HRF8+FPW, Ad Dar Al Baida, Riyadh 14516.</div></div></div><div style="text-align:right"><div><b>'+esc(t.date)+': '+getReportDate()+'</b> | <b>'+esc(t.driverTotal)+': '+esc(driverFilter)+'</b></div><div class="top-total">'+esc(t.total)+' &nbsp; '+fmt(total)+' S.R</div><div style="font-weight:700;margin-top:4px">'+esc(t.deliveredTag)+': '+rows.length+'</div><div class="sop-tag">Conjuncted with sop:SAFA 16&amp;28</div></div></div><div class="sum-wrap"><div><b>'+esc(t.sumDep)+'</b><table><tbody>'+depRowsHtml+'</tbody></table></div></div><h2>'+esc(t.delivery)+'</h2>'+bodySections+'<div class="note-box">'+esc(t.note)+': '+esc(noteVal)+'</div>'+
+'<div class="sig-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px;padding-top:10px">'+
+'<div class="sig-box" style="border-top:2px solid #0F2A44;padding-top:6px;text-align:center;font-weight:900;color:#0F2A44">'+esc(t.prep)+'</div>'+
+'<div class="sig-box" style="border-top:2px solid #0F2A44;padding-top:6px;text-align:center;font-weight:900;color:#0F2A44">'+esc(t.check)+'</div>'+
+'<div class="sig-box" style="border-top:2px solid #0F2A44;padding-top:6px;text-align:center;font-weight:900;color:#0F2A44">'+esc(t.driverSign)+'</div>'+
+'</div>'+
+'<div class="credit-footer"><div class="credit-card"><div class="credit-eyebrow">AL-SAFA UNITED &bull; DISPATCH &amp; DELIVERY CONTROL SYSTEM</div><div class="credit-title">System Designed &amp; Developed By</div><div class="credit-names"><span class="credit-pill credit-human">Shamim Mozibor Rahman</span></div><div class="credit-sub">Dispatch Department &bull; Al-Safa Store CO. For Pharmaceuticals LTD</div></div></div>'+
+'<script>window.onload=function(){window.print();}<\/script></body></html>'; var w=window.open('','_blank'); w.document.write(html); w.document.close(); }
+function downloadPDF(){ isFinalReport=true; render(); alert('Print window will open — choose "Save as PDF" to download the Final Report PDF.'); setTimeout(function(){ window.print(); },250); }
+function downloadDriverPDF(){ if(driverFilter==='ALL'){ alert('Select a Driver first!'); return; } printDriver(); }
+function removeOne(idx){ var r=allData[idx]; if(!r) return; requestSecurity('DELETE: '+r['NAME OF CUSTOMER']+'?', function(){ pushUndoSnapshot('Delete: '+(r['INV-NUMBER']||r['NAME OF CUSTOMER'])); allData.splice(idx,1); saveToSystem(); render(); }); }
+function removeSys(idx){ requestSecurity('Delete System Delivered row?', function(){ pushUndoSnapshot('Delete System Row'); sysDelivered.splice(idx,1); saveToSystem(); render(); }); }
+function updateField(idx,field,value){ var r=allData[idx]; if(!r) return; r[field]=value; applyAutoRules(r); saveToSystem(); render(); }
+function updateDDate(idx,v){ if(!allData[idx]) return; allData[idx]['D-DATE']=normDateStr(v); saveToSystem(); render(); }
+function updateBackInv(idx,v){ var r=allData[idx]; if(!r) return; r['BACK INVOICE']=String(v||'').trim(); applyAutoRules(r); saveToSystem(); render(); }
+function sendToDelivery(idx){ var r=allData[idx]; if(!r) return; pushUndoSnapshot('Deliver: '+(r['INV-NUMBER']||r['NAME OF CUSTOMER'])); r['D-DATE']=getReportDate(); if(getBackInvVal(r)==='PENDING') r['BACK INVOICE']=''; applyAutoRules(r); applyInvoiceMatches(); saveToSystem(); render(); }
+function addNewDriver(){
+  var n=prompt('New Driver Name (e.g. Hanif):');
+  if(!n) return;
+  var lbl=canonLabel(n);
+  if(!lbl) return;
+  var k=canonKey(lbl);
+  HIDDEN_LISTS.drivers=(HIDDEN_LISTS.drivers||[]).filter(function(x){ return canonKey(x)!==k; });
+  saveHiddenLists();
+
+  var existingInList=getAllDrivers().find(function(x){ return canonKey(x)===k; });
+  if(existingInList){
+    var replaceMode=confirm('এই Driver আগে থেকেই লিস্টে আছে ("'+existingInList+'")।\nআপনি কি সব জায়গায় নাম বদলে "'+lbl+'" করতে চান? (OK = Rename/Replace, Cancel = কিছু না করা)');
+    if(!replaceMode) return;
+    pushUndoSnapshot('Rename Driver '+existingInList+' -> '+lbl);
+    allData.forEach(function(r){ if(canonKey(r['DRIVER'])===k) r['DRIVER']=lbl; });
+    Object.keys(customerMasterMap).forEach(function(ck){
+      if(customerMasterMap[ck] && canonKey(customerMasterMap[ck].driver)===k) customerMasterMap[ck].driver=lbl;
+    });
+    CUSTOM.drivers=dedupListCaseInsensitive((CUSTOM.drivers||[]).filter(function(x){ return canonKey(x)!==k; }).concat([lbl]));
+    if(driverFilter && canonKey(driverFilter)===k) driverFilter=lbl;
+    saveToSystem();
+    saveCustom();
+    alert('Driver renamed: '+existingInList+' -> '+lbl);
+    return;
+  }
+
+  CUSTOM.drivers=dedupListCaseInsensitive((CUSTOM.drivers||[]).concat([lbl]));
+  saveCustom();
+}
+function addNewArea(){ var n=prompt('New Area:'); if(!n) return; var lbl=canonLabel(n); if(!lbl) return; if(getAllAreas().some(function(x){ return canonKey(x)===canonKey(lbl); })){ alert('এই Area আগে থেকেই লিস্টে আছে: '+lbl); return; } CUSTOM.areas=dedupListCaseInsensitive((CUSTOM.areas||[]).concat([lbl])); saveCustom(); }
+function addNewDep(){ var n=prompt('New DEP:'); if(!n) return; var lbl=canonLabel(n); if(!lbl) return; if(getAllDeps().some(function(x){ return canonKey(x)===canonKey(lbl); })){ alert('এই DEP আগে থেকেই লিস্টে আছে: '+lbl); return; } CUSTOM.deps=dedupListCaseInsensitive((CUSTOM.deps||[]).concat([lbl])); saveCustom(); }
+function removeFromCustomList(kind, title, baseList){
+  var activeList=(kind==='drivers')?getAllDrivers():(kind==='areas'?getAllAreas():getAllDeps());
+  if(!activeList.length){ alert('রিমুভ করার মতো কোনো '+title+' নেই।'); return; }
+  var curSel='';
+  if(kind==='drivers'){ var dd=document.getElementById('driverDropdownTop'); if(dd && dd.value && dd.value!=='ALL') curSel=dd.value; }
+  var pick=prompt('কোন '+title+' লিস্ট থেকে রিমুভ করবেন? (নাম লিখুন):\n\n'+activeList.join(', '), curSel || activeList[0]);
+  if(!pick) return;
+  var key=canonKey(pick);
+  var matched=activeList.find(function(x){ return canonKey(x)===key; });
+  if(!matched){ alert('লিস্টে "'+pick+'" পাওয়া যায়নি।'); return; }
+
+  CUSTOM[kind]=dedupListCaseInsensitive(CUSTOM[kind]||[]).filter(function(x){ return canonKey(x)!==key; });
+  HIDDEN_LISTS[kind]=dedupListCaseInsensitive((HIDDEN_LISTS[kind]||[]).concat([matched]));
+  saveHiddenLists();
+
+  var clearRows=false;
+  if(kind==='drivers'){
+    clearRows=confirm('"'+matched+'" কে ড্রপডাউন থেকে হাইড করা হয়েছে।\nমেইন ডাটা ও Customer Master-এও কি এর নাম খালি (blank) করে দেবেন? (OK = হ্যাঁ, Cancel = শুধু লিস্ট থেকে রিমুভ)');
+    if(clearRows){
+      pushUndoSnapshot('Remove Driver '+matched);
+      allData.forEach(function(r){ if(canonKey(r['DRIVER'])===key) r['DRIVER']=''; });
+      Object.keys(customerMasterMap).forEach(function(k){ if(customerMasterMap[k] && canonKey(customerMasterMap[k].driver)===key) customerMasterMap[k].driver=''; });
+      if(driverFilter && canonKey(driverFilter)===key) setDriver('ALL');
+      saveToSystem();
+    }
+  } else if(kind==='areas'){
+    clearRows=confirm('"'+matched+'" কে এরিয়া লিস্ট থেকে রিমুভ করা হয়েছে। মেইন ডাটাতেও কি খালি করবেন?');
+    if(clearRows){
+      pushUndoSnapshot('Remove Area '+matched);
+      allData.forEach(function(r){ if(canonKey(r['AREA'])===key) r['AREA']=''; });
+      saveToSystem();
+    }
+  }
+  saveCustom();
+  alert('Removed '+title+': '+matched);
+}
+function removeCustomDriver(){ removeFromCustomList('drivers','Driver',DRIVER_LIST); }
+function removeCustomArea(){ removeFromCustomList('areas','Area',AREA_LIST); }
+function removeCustomDep(){ removeFromCustomList('deps','DEP',DEP_LIST); }
+function cleanDuplicateLists(){
+  pushUndoSnapshot('Clean Duplicate Lists');
+  var dBefore=(CUSTOM.drivers||[]).length, aBefore=(CUSTOM.areas||[]).length, pBefore=(CUSTOM.deps||[]).length;
+  var baseD={}, baseA={}, baseP={};
+  DRIVER_LIST.forEach(function(x){ baseD[canonKey(x)]=1; });
+  AREA_LIST.forEach(function(x){ baseA[canonKey(x)]=1; });
+  DEP_LIST.forEach(function(x){ baseP[canonKey(x)]=1; });
+  CUSTOM.drivers=dedupListCaseInsensitive(CUSTOM.drivers).filter(function(x){ return !baseD[canonKey(x)]; });
+  CUSTOM.areas=dedupListCaseInsensitive(CUSTOM.areas).filter(function(x){ return !baseA[canonKey(x)]; });
+  CUSTOM.deps=dedupListCaseInsensitive(CUSTOM.deps).filter(function(x){ return !baseP[canonKey(x)]; });
+  // Normalize casing in allData & customerMasterMap to canonical list labels
+  var canonD={}, canonA={};
+  getAllDrivers().forEach(function(x){ canonD[canonKey(x)]=x; });
+  getAllAreas().forEach(function(x){ canonA[canonKey(x)]=x; });
+  allData.forEach(function(r){
+    var dk=canonKey(r['DRIVER']); if(dk && canonD[dk]) r['DRIVER']=canonD[dk];
+    var ak=canonKey(r['AREA']); if(ak && canonA[ak]) r['AREA']=canonA[ak];
+  });
+  Object.keys(customerMasterMap).forEach(function(k){
+    var m=customerMasterMap[k]; if(!m) return;
+    var dk=canonKey(m.driver); if(dk && canonD[dk]) m.driver=canonD[dk];
+    var ak=canonKey(m.area); if(ak && canonA[ak]) m.area=canonA[ak];
+  });
+  HIDDEN_LISTS.drivers=dedupListCaseInsensitive(HIDDEN_LISTS.drivers);
+  HIDDEN_LISTS.areas=dedupListCaseInsensitive(HIDDEN_LISTS.areas);
+  HIDDEN_LISTS.deps=dedupListCaseInsensitive(HIDDEN_LISTS.deps);
+  saveHiddenLists();
+  saveToSystem();
+  saveCustom();
+  alert('ডুপ্লিকেট ক্লিন সম্পন্ন!\nCustom Driver: '+dBefore+' -> '+CUSTOM.drivers.length+'\nCustom Area: '+aBefore+' -> '+CUSTOM.areas.length+'\nCustom DEP: '+pBefore+' -> '+CUSTOM.deps.length);
+}
+function showAllLists(){ alert('DRIVERS:\n'+getAllDrivers().join(', ')+'\n\nAREAS:\n'+getAllAreas().join(', ')+'\n\nDEPS:\n'+getAllDeps().join(', ')+'\n\nBACK INVOICE:\n'+getBackInvOptions().join(', ')); }
+function resetDropdownLists(mode){
+  mode = mode || 'all';
+  var label = mode === 'drivers' ? 'ALL Drivers' : (mode === 'areas' ? 'ALL Areas' : 'ALL Drivers & Areas');
+  requestSecurity('Reset ' + label + ' dropdown & clear old values from Main/Master? (Custom/default lists will be wiped so fresh Excel upload starts clean)', function(){
+    pushUndoSnapshot('Reset Dropdown Lists (' + mode + ')');
+    if(mode === 'drivers' || mode === 'all'){
+      DRIVER_LIST = [];
+      CUSTOM.drivers = [];
+      HIDDEN_LISTS.drivers = [];
+      allData.forEach(function(r){ r['DRIVER'] = ''; });
+      Object.keys(customerMasterMap).forEach(function(k){ if(customerMasterMap[k]) customerMasterMap[k].driver = ''; });
+      driverFilter = 'ALL';
+      var da = document.getElementById('driverAction'); if(da) da.style.display = 'none';
+    }
+    if(mode === 'areas' || mode === 'all'){
+      AREA_LIST = [];
+      CUSTOM.areas = [];
+      HIDDEN_LISTS.areas = [];
+      allData.forEach(function(r){ r['AREA'] = ''; });
+      Object.keys(customerMasterMap).forEach(function(k){ if(customerMasterMap[k]) customerMasterMap[k].area = ''; });
+      areaFilter = 'ALL';
+    }
+    saveHiddenLists();
+    saveToSystem();
+    saveCustom();
+    alert(label + ' reset complete! এখন Customer Master Excel / Main Excel আপলোড করুন।');
+  });
+}
+
+function backupData(){
+  var payload={app:'Al-Safa-Dispatch',date:new Date().toLocaleString('en-GB'),custom:CUSTOM,customBackInv:CUSTOM_BACK_INV,invoiceMap:invoiceMap,lang:LANG,mainList:allData,sysList:sysDelivered,driverNotes:driverNotes,customerMaster:customerMasterMap};
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+  a.download='Al-Safa-BACKUP-'+getToday()+'.json'; a.click();
+}
+function restoreBackup(e){
+  var f=e.target.files[0]; if(!f) return;
+  if(!confirm('RESTORE? Old data will be replaced!')){ e.target.value=''; return; }
+  var rd=new FileReader();
+  rd.onload=function(ev){
+    try{
+      var raw=String(ev.target.result||'').replace(/^\uFEFF/,'').trim();
+      if(!raw){ alert('Backup file is empty.'); return; }
+      var b=JSON.parse(raw);
+      var list=Array.isArray(b)?b:(b.mainList||b.data||b.rows||[]);
+      if(!Array.isArray(list)){ alert('Invalid backup structure.'); return; }
+      pushUndoSnapshot('Before Restore');
+      allData=list; allData.forEach(applyAutoRules);
+      sysDelivered=b.sysList||b.sysData||b.sys||[];
+      driverNotes=b.driverNotes||{};
+      customerMasterMap=b.customerMaster||{};
+      if(b.invoiceMap && typeof b.invoiceMap==='object') invoiceMap=b.invoiceMap;
+      if(Array.isArray(b.customBackInv)){ CUSTOM_BACK_INV=b.customBackInv; saveCustomBackInv(); }
+      if(b.pdfFiles){ pdfFiles=b.pdfFiles; Object.keys(pdfFiles).forEach(function(k){ savePdfToDb(k,pdfFiles[k]); }); }
+      applyInvoiceMatches();
+      finalData=allData.slice();
+      if(b.custom) CUSTOM={drivers:b.custom.drivers||[],areas:b.custom.areas||[],deps:b.custom.deps||[]};
+      if(b.lang) LANG=b.lang;
+      saveToSystem(); applyLanguage(); syncSelects(); render();
+      setStatus('RESTORE Done! Rows: '+allData.length, false);
+      alert('RESTORE Done! Rows: '+allData.length);
+    }catch(err){
+      alert('Cannot read backup! Reason: '+(err && err.message ? err.message : err));
+    }
+  };
+  rd.readAsText(f); e.target.value='';
+}
+function exportExcel(){ if(!allData.length){ alert('Upload data first!'); return; } writeExportWorkbook(sortRowsByInvoiceOrder(allData), sysDelivered, 'Al-Safa-Main-'+getToday()+'.xlsx'); }
+function openEditForm(idx){ var r=allData[idx]; if(!r) return; document.getElementById('editIdx').value=idx; ['SN','CNUM','NAME','INV','GRP','PACK','CTN','AMT','INVDATE','DDATE'].forEach(function(k){ var map={SN:'S/N',CNUM:'C-NUM',NAME:'NAME OF CUSTOMER',INV:'INV-NUMBER',GRP:'GRP',PACK:'PACK',CTN:'CTN',AMT:'T.Amount',INVDATE:'INV-DATE',DDATE:'D-DATE'}; document.getElementById('edit_'+k).value=(r[map[k]]!=null?r[map[k]]:''); }); var curBack=getBackInvVal(r); var opts=getBackInvOptions(); if(curBack && opts.indexOf(curBack)===-1) opts.push(curBack); document.getElementById('edit_BACK').innerHTML=opts.map(function(o){return '<option value="'+esc(o)+'">'+(o===''?'-- Empty --':esc(o))+'</option>';}).join(''); document.getElementById('edit_BACK').value=curBack; document.getElementById('edit_DEP').innerHTML=getAllDeps().map(function(d){return '<option '+(r['DEP']===d?'selected':'')+'>'+esc(d)+'</option>';}).join(''); document.getElementById('edit_AREA').innerHTML=getAllAreas().map(function(a){return '<option '+(r['AREA']===a?'selected':'')+'>'+esc(a)+'</option>';}).join(''); document.getElementById('edit_DRIVER').innerHTML='<option value="">'+(LANGS[LANG]||LANGS.EN).noDriver+'</option>'+getAllDrivers().map(function(d){return '<option '+(String(r['DRIVER']||'').trim()===d?'selected':'')+'>'+esc(d)+'</option>';}).join(''); document.getElementById('editFormBox').style.display='block'; document.getElementById('editInfo').innerText='Editing: '+(r['NAME OF CUSTOMER']||''); document.getElementById('editFormBox').scrollIntoView({behavior:'smooth'}); }
+function closeEditForm(){ document.getElementById('editFormBox').style.display='none'; }
+function saveEditForm(){ var idx=Number(document.getElementById('editIdx').value); if(idx<0||!allData[idx]) return; pushUndoSnapshot('Edit: '+(allData[idx]['INV-NUMBER']||allData[idx]['NAME OF CUSTOMER'])); var r=allData[idx]; r['S/N']=document.getElementById('edit_SN').value.trim(); r['C-NUM']=document.getElementById('edit_CNUM').value.trim(); r['NAME OF CUSTOMER']=document.getElementById('edit_NAME').value.trim(); r['INV-NUMBER']=document.getElementById('edit_INV').value.trim(); r['GRP']=document.getElementById('edit_GRP').value.trim(); r['PACK']=document.getElementById('edit_PACK').value.trim(); r['CTN']=document.getElementById('edit_CTN').value.trim(); r['DEP']=document.getElementById('edit_DEP').value; r['AREA']=document.getElementById('edit_AREA').value; r['DRIVER']=document.getElementById('edit_DRIVER').value; r['T.Amount']=parseAmount(document.getElementById('edit_AMT').value); r['INV-DATE']=normDateStr(document.getElementById('edit_INVDATE').value.trim()); r['D-DATE']=normDateStr(document.getElementById('edit_DDATE').value.trim()); r['BACK INVOICE']=document.getElementById('edit_BACK').value.trim(); applyAutoRules(r); saveToSystem(); render(); closeEditForm(); alert('Saved!'); }
+function autoFillCustomer(cnum){ var key=normCustNum(cnum); if(!key) return; var m=customerMasterMap[key]; if(m){ if(m.name) document.getElementById('new_NAME').value=m.name; if(m.dep) document.getElementById('new_DEP').value=m.dep; if(m.area){ ensureAreaOption(m.area); syncSelects(); document.getElementById('new_AREA').value=m.area; } if(m.driver){ ensureDriverOption(m.driver); syncSelects(); document.getElementById('new_DRIVER').value=m.driver; } return; } var old=allData.find(function(r){ return normCustNum(r['C-NUM'])===key; }); if(old){ document.getElementById('new_NAME').value=old['NAME OF CUSTOMER']||''; document.getElementById('new_AREA').value=old['AREA']||'Riyadh'; document.getElementById('new_DEP').value=old['DEP']||'DTH'; } }
+function addNewOrder(){ var name=document.getElementById('new_NAME').value.trim(); if(!name){alert('Enter Customer Name!');return;} var item={"S/N":document.getElementById('new_SN').value.trim()||(allData.length+1),"C-NUM":document.getElementById('new_CNUM').value.trim(),"NAME OF CUSTOMER":name,"INV-NUMBER":document.getElementById('new_INV').value.trim(),"GRP":document.getElementById('new_GRP').value.trim(),"PACK":document.getElementById('new_PACK').value.trim(),"CTN":document.getElementById('new_CTN').value.trim()||'CTN',"DEP":document.getElementById('new_DEP').value,"AREA":document.getElementById('new_AREA').value,"DRIVER":document.getElementById('new_DRIVER').value,"T.Amount":parseAmount(document.getElementById('new_AMT').value),"INV-DATE":normDateStr(document.getElementById('new_INVDATE').value.trim())||getToday(),"D-DATE":normDateStr(document.getElementById('new_DDATE').value.trim()),"BACK INVOICE":document.getElementById('new_BACK').value.trim()}; applyAutoRules(item); pushUndoSnapshot('Add Order: '+name); allData.push(item); applyInvoiceMatches(); saveToSystem(); clearNewForm(); render(); }
+function clearNewForm(){ ['new_SN','new_CNUM','new_NAME','new_INV','new_GRP','new_PACK','new_AMT','new_INVDATE','new_DDATE'].forEach(function(id){document.getElementById(id).value='';}); document.getElementById('new_BACK').value=''; document.getElementById('new_CTN').value='CTN'; }
+
+function isHeaderRow(r){
+  var s=r.map(function(x){return cleanCell(x).toLowerCase();}).join(' ');
+  return (s.indexOf('s/n')!==-1 && s.indexOf('name')!==-1) || (s.indexOf('sales order')!==-1 && s.indexOf('name')!==-1) || (s.indexOf('c-num')!==-1 && s.indexOf('inv-number')!==-1) || (s.indexOf('status')!==-1 && s.indexOf('total')!==-1) || (s.indexOf('customer account')!==-1 && s.indexOf('invoice')!==-1);
+}
+function looksLikeDate(v){ return /^\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}$/.test(cleanCell(v)); }
+function looksLikeInv(v){ return /^(AGE|DTH|INV|WHS|LWC|SUP|ONL|RET|ORD)[-\s]?\d+/i.test(cleanCell(v)); }
+
+function parseShortPasteRow(cols, manualDDate, manualBack){
+  var c=cols.map(cleanCell).filter(function(x,i,arr){ return !(i===arr.length-1 && x===''); });
+  if(c.length<3) return null;
+  var invDate='', sn='', cnum='', inv='', custName='', amt=0, dDate=manualDDate||'', backInv=manualBack||'';
+  if(looksLikeDate(c[0])){
+    invDate=normDateStr(c[0]);
+    if(c.length>=5 && looksLikeInv(c[3])){
+      sn=c[1]; cnum=normCustNum(c[2]); inv=c[3]; amt=parseAmount(c[4]);
+      if(c[5]) custName=c[5]; if(c[6]) dDate=normDateStr(c[6]); if(c[7]) backInv=c[7].toUpperCase();
+    } else if(c.length>=4){
+      var maybeInvIdx=-1;
+      for(var i=3;i<c.length;i++){ if(looksLikeInv(c[i])){ maybeInvIdx=i; break; } }
+      sn=c[1]||''; cnum=normCustNum(c[2]||'');
+      if(maybeInvIdx!==-1){
+        inv=c[maybeInvIdx];
+        if(maybeInvIdx>3) custName=c.slice(3,maybeInvIdx).join(' ');
+        if(c[maybeInvIdx+1]!=null) amt=parseAmount(c[maybeInvIdx+1]);
+        if(c[maybeInvIdx+2]) dDate=normDateStr(c[maybeInvIdx+2]);
+        if(c[maybeInvIdx+3]) backInv=c[maybeInvIdx+3].toUpperCase();
+      } else { inv=c[3]; amt=parseAmount(c[4]||0); }
+    }
+  } else {
+    cnum=normCustNum(c[0]); inv=c[1]||''; amt=parseAmount(c[2]||0); invDate=getToday();
+  }
+  if(!cnum && !inv) return null;
+  var m=customerMasterMap[cnum]||{};
+  var isNew=!isKnownCustomer(cnum);
+  var finalName=custName || m.name || (isNew ? ('[NEW C-NUM] '+cnum) : ('C-NUM '+cnum));
+  var dep=inferDepFromInvoice(inv, m.dep || (isOnlineArea({AREA:m.area})?'ONL':'DTH'), finalName, sn);
+  var area=m.area || 'Riyadh';
+  var drv=m.driver || '';
+  var item={
+    "S/N":sn||(allData.length+1),
+    "C-NUM":cnum,
+    "NAME OF CUSTOMER":finalName,
+    "INV-NUMBER":inv,
+    "GRP":"",
+    "PACK":"",
+    "CTN":"CTN",
+    "DEP":dep,
+    "AREA":area,
+    "DRIVER":drv,
+    "T.Amount":amt,
+    "INV-DATE":invDate||getToday(),
+    "D-DATE":dDate,
+    "BACK INVOICE":backInv,
+    "_isNewCust":isNew
+  };
+  applyAutoRules(item);
+  return item;
+}
+function parseRows(raw, manualDDate, manualBack){
+  var rows=[];
+  for(var i=0;i<raw.length;i++){
+    var r=raw[i]; if(!Array.isArray(r) || !r.length) continue;
+    if(isHeaderRow(r)) continue;
+    var nonEmpty=r.filter(function(x){return cleanCell(x)!=='';});
+    if(nonEmpty.length<=7){
+      var shortItem=parseShortPasteRow(r, manualDDate, manualBack);
+      if(shortItem){ rows.push(shortItem); continue; }
+    }
+    var sn=cleanCell(r[0]), cnum=normCustNum(r[1]), cust=cleanCell(r[2]), inv=cleanCell(r[3]);
+    if(!cust && !inv && !sn) continue;
+    if(sn.toLowerCase().indexOf('total')===0 && !inv) continue;
+    var m=customerMasterMap[cnum]||{};
+    var isNew=cnum ? !isKnownCustomer(cnum) : false;
+    var amt=parseAmount(r[10]);
+    var grp=cleanCell(r[4]), pack=cleanCell(r[5]);
+    var dep=cleanCell(r[7])||inferDepFromInvoice(inv, m.dep||'DTH', cust, sn);
+    var area=cleanCell(r[8])||m.area||'Riyadh';
+    var drv=(cleanCell(r[9])==='0'?'':cleanCell(r[9]))||m.driver||'';
+    var invDate=excelDate(r[11])||getToday();
+    var dDate=excelDate(r[12]); if(!dDate && manualDDate) dDate=normDateStr(manualDDate);
+    var backInv=cleanCell(r[13]); if(!backInv && manualBack) backInv=manualBack;
+    var item={"S/N":sn||(rows.length+1),"C-NUM":cnum,"NAME OF CUSTOMER":cust||m.name||(isNew?'[NEW C-NUM] '+cnum:('INV '+inv)),"INV-NUMBER":inv,"GRP":grp,"PACK":pack,"CTN":cleanCell(r[6])||'CTN',"DEP":dep,"AREA":area,"DRIVER":drv,"T.Amount":amt,"INV-DATE":invDate,"D-DATE":dDate,"BACK INVOICE":backInv,"_isNewCust":isNew};
+    applyAutoRules(item); rows.push(item);
+  }
+  return rows;
+}
+function splitDelimitedRows(text){
+  var lines=String(text||'').split(/\r?\n/);
+  var rows=[], buf=null;
+  function flush(){ if(!buf) return; var cols=buf.map(cleanCell); if(cols.some(Boolean)) rows.push(cols); buf=null; }
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i]; if(!line.trim()) continue;
+    var sep=line.indexOf('\t')!==-1?'\t':',';
+    var parts=line.split(sep);
+    var first=cleanCell(parts[0]);
+    var isStart=parts.length>=8 || looksLikeDate(first) || /^(AGE|DTH|INV|WHS|LWC|SUP|ONL|RET|ORD)[-\s]?\d+/i.test(first) || /^\d+$/.test(first) || /^(s\/n|sales order)$/i.test(first);
+    if(isStart){ flush(); buf=parts.slice(); }
+    else if(buf){ buf[buf.length-1]=cleanCell(buf[buf.length-1]+' '+line); }
+  }
+  flush(); return rows;
+}
+function applyImportedRows(rows, sourceName, opts){
+  opts = opts || {};
+  if(!rows.length){ var msg=sourceName+' থেকে কোনো বৈধ রো পাওয়া যায়নি।'; setStatus(msg,true); if(!opts.silent) alert(msg); return; }
+  pushUndoSnapshot('Import '+sourceName);
+  recentPastedKeys={};
+  rows.forEach(function(x){ recentPastedKeys[rowDedupeKey(x)]=1; });
+  var newCustMap={};
+  rows.forEach(function(x){
+    var cnum=normCustNum(x['C-NUM']);
+    if(cnum && !customerMasterMap[cnum] && !allData.some(function(r){ return normCustNum(r['C-NUM'])===cnum; })){
+      newCustMap[cnum]={cnum:cnum,inv:x['INV-NUMBER']||''};
+    }
+  });
+  var newCustArr=Object.keys(newCustMap).map(function(k){ return newCustMap[k]; });
+  lastNewCustList=newCustArr;
+  renderNewCustomerAlerts(newCustArr);
+
+  var useMerge = opts.silent ? true : (!allData.length || confirm('আগে থেকে '+allData.length+'টি রো আছে। OK চাপলে ADD/MERGE হবে, Cancel চাপলে REPLACE হবে।'));
+  if(!useMerge){
+    allData=rows;
+    applyInvoiceMatches(); finalData=allData.slice(); isFinalReport=false; saveToSystem(); render();
+    setStatus('Import Done ['+sourceName+' / REPLACE]: '+rows.length+' rows.', false);
+  } else {
+    var byInv={}; allData.forEach(function(x,idx){ var k=normKey(x['INV-NUMBER']); if(k) byInv[k]=idx; });
+    var added=0, updated=0;
+    rows.forEach(function(x){
+      var k=normKey(x['INV-NUMBER']);
+      if(k && byInv[k]!=null){
+        var cur=allData[byInv[k]];
+        var manualBack=getBackInvVal(cur);
+        var manualDrv=String(cur['DRIVER']||'').trim();
+        var manualDDate=String(cur['D-DATE']||'').trim();
+        Object.keys(x).forEach(function(field){ if(x[field]!=='' && x[field]!=null) cur[field]=x[field]; });
+        if(opts.silent){
+          if(!String(x['BACK INVOICE']||'').trim() && manualBack) cur['BACK INVOICE']=manualBack;
+          if(!String(x['DRIVER']||'').trim() && manualDrv) cur['DRIVER']=manualDrv;
+          if(!String(x['D-DATE']||'').trim() && manualDDate) cur['D-DATE']=manualDDate;
+        }
+        applyAutoRules(cur); updated++;
+      } else { allData.push(x); if(k) byInv[k]=allData.length-1; added++; }
+    });
+    applyInvoiceMatches(); finalData=allData.slice(); isFinalReport=false; saveToSystem(); render();
+    setStatus('Import Done ['+sourceName+' / MERGE]: Added '+added+', Updated '+updated+' | Total: '+allData.length, false);
+  }
+
+  if(!opts.silent){
+    var missingNow=detectMissingSerials(allData);
+    var alerts=[];
+    if(newCustArr.length) alerts.push('⚠️ নতুন C-NUM পাওয়া গেছে ('+newCustArr.length+'টি): '+newCustArr.map(function(x){return x.cnum;}).join(', '));
+    if(missingNow.length) alerts.push('⚠️ সিরিয়াল মিসিং ('+missingNow.length+'টি): '+missingNow.slice(0,12).join(', '));
+    if(alerts.length){
+      focusNewCustomerInMaster(newCustArr[0]?newCustArr[0].cnum:'');
+      alert(alerts.join('\n\n'));
+    }
+  }
+}
+function handleFile(e){
+  var f=e.target.files[0]; if(!f) return;
+  var isCsv=/\.csv$/i.test(f.name);
+  if(!isCsv && typeof XLSX==='undefined'){ var errMsg='XLSX offline. Save as CSV or use Paste Import.'; setStatus(errMsg,true); alert(errMsg); e.target.value=''; return; }
+  var rd=new FileReader();
+  rd.onload=function(ev){
+    try{
+      var raw=[];
+      if(!isCsv){
+        var wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:true});
+        var sheetName=wb.Sheets['MainTemplate']?'MainTemplate':wb.SheetNames[0];
+        raw=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:'',raw:false});
+      } else { raw=splitDelimitedRows(new TextDecoder().decode(new Uint8Array(ev.target.result))); }
+      applyImportedRows(parseRows(raw,'',''), f.name);
+    }catch(err){ setStatus('File read error: '+(err.message||err),true); alert('File read error: '+(err.message||err)); }
+  };
+  rd.readAsArrayBuffer(f); e.target.value='';
+}
+function importFromPaste(){
+  var box=document.getElementById('pasteBox'); var txt=(box.value||'').trim();
+  if(!txt){ alert('Paste box খালি!'); return; }
+  var manualDDate=normDateStr((document.getElementById('pasteManualDDate').value||'').trim());
+  var manualBack=(document.getElementById('pasteManualBack').value||'').trim();
+  var rows=parseRows(splitDelimitedRows(txt), manualDDate, manualBack);
+  applyImportedRows(rows,'PASTE');
+  if(rows.length) box.value='';
+}
+
+function parseSysRowsFromRaw(raw, defaultStatus, defaultDate){
+  var out=[];
+  for(var i=0;i<raw.length;i++){
+    var r=raw[i]; if(!Array.isArray(r) || !r.length || isHeaderRow(r)) continue;
+    var sn=cleanCell(r[0]), cnum=normCustNum(r[1]), name=cleanCell(r[2]);
+    var status=cleanCell(r[3])||defaultStatus||'Delivered';
+    var total=parseAmount(r[4]);
+    var modDate=normDateStr(r[5])||defaultDate||getToday();
+    if(!name && !sn && !cnum) continue;
+    if(!name && cnum && customerMasterMap[cnum] && customerMasterMap[cnum].name) name=customerMasterMap[cnum].name;
+    out.push({"S/N":sn||(sysDelivered.length+out.length+1),"C-NUM":cnum,"NAME":name||('SYS '+sn),"Status":status,"TOTAL":total,"MODDATE":modDate});
+  }
+  return out;
+}
+function importSysFromPaste(){
+  var box=document.getElementById('sysPasteBox'); var txt=(box.value||'').trim();
+  if(!txt){ alert('System Delivered paste box খালি!'); return; }
+  var defStatus=(document.getElementById('sysPasteDefaultStatus').value||'Delivered').trim();
+  var defDate=normDateStr((document.getElementById('sysPasteDefaultDate').value||'').trim())||getToday();
+  var rows=parseSysRowsFromRaw(splitDelimitedRows(txt), defStatus, defDate);
+  if(!rows.length){ alert('কোনো বৈধ System Delivered রো পাওয়া যায়নি।'); return; }
+  pushUndoSnapshot('Paste System Delivered');
+  sysDelivered=sysDelivered.concat(rows);
+  saveToSystem(); render();
+  var msg='System Delivered: Pasted '+rows.length+' | Total: '+sysDelivered.length;
+  document.getElementById('sysStatus').innerText=msg;
+  box.value='';
+  alert(msg);
+}
+
+function handleInvoiceFile(e){
+  var f=e.target.files[0]; if(!f) return;
+  var isCsv=/\.csv$/i.test(f.name);
+  if(!isCsv && typeof XLSX==='undefined'){ alert('XLSX offline. Save Invoice file as CSV.'); e.target.value=''; return; }
+  var rd=new FileReader();
+  rd.onload=function(ev){
+    var raw=[];
+    if(!isCsv){
+      var wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:true});
+      var sheetName=wb.Sheets['InvoiceTemplate']?'InvoiceTemplate':wb.SheetNames[0];
+      raw=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:'',raw:false});
+    } else {
+      raw=splitDelimitedRows(new TextDecoder().decode(new Uint8Array(ev.target.result)));
+    }
+    var map={}, loadedCount=0;
+    var skipWords={'INV-NUMBER':1,'INVOICE':1,'INVOICE NO':1,'INVOICE NUMBER':1,'SALES ORDER':1,'S/N':1,'STATUS':1,'BACK INVOICE':1,'REMARKS':1,'DATE':1,'TOTAL':1,'AMOUNT':1,'YES':1,'NO':1,'DONE':1,'RETURN':1,'PENDING':1,'MISS':1};
+    raw.forEach(function(r){
+      if(!Array.isArray(r)) return;
+      for(var c=0;c<r.length;c++){
+        var orig=cleanCell(r[c]).toUpperCase();
+        if(!orig || skipWords[orig]) continue;
+        if(/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/.test(orig)) continue;
+        if(/^-?\d+(\.\d+)?$/.test(orig) && orig.length<5) continue;
+        var nk=normKey(orig); var ck=compactKey(orig);
+        if(nk){ map[nk]='YES'; loadedCount++; }
+        if(ck) map[ck]='YES';
+      }
+    });
+    invoiceMap=map; saveInvoiceMap();
+    pushUndoSnapshot('Invoice Match '+f.name);
+    var u=applyInvoiceMatches(); saveToSystem(); render();
+    var msg='Invoice: '+f.name+' | Loaded keys: '+loadedCount+' | Matched: '+u+' -> YES';
+    document.getElementById('invoiceStatus').innerText=msg;
+    alert(msg);
+  };
+  rd.readAsArrayBuffer(f); e.target.value='';
+}
+function handlePdfFiles(e){ var files=Array.prototype.slice.call(e.target.files||[]); if(!files.length) return; var done=0; files.forEach(function(f){ var key=normKey(f.name), rd=new FileReader(); rd.onload=function(ev){ var item={name:f.name,dataUrl:ev.target.result}; pdfFiles[key]=item; savePdfToDb(key,item); done++; if(done===files.length){ var matched=applyInvoiceMatches(); saveToSystem(); render(); document.getElementById('pdfStatus').innerText='PDF Saved (IndexedDB): '+files.length+' files | Matched: '+matched+' -> YES | Total PDFs: '+Object.keys(pdfFiles).length; } }; rd.readAsDataURL(f); }); e.target.value=''; }
+function handleSysFile(e){ var f=e.target.files[0]; if(!f) return; var isCsv=/\.csv$/i.test(f.name); if(!isCsv&&typeof XLSX==='undefined') return; var rd=new FileReader(); rd.onload=function(ev){ var raw=[]; if(!isCsv){ var wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:true}); raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false}); } else { raw=splitDelimitedRows(new TextDecoder().decode(new Uint8Array(ev.target.result))); } pushUndoSnapshot('Import System Delivered'); var rows=parseSysRowsFromRaw(raw,'Delivered',getToday()); sysDelivered=sysDelivered.concat(rows); saveToSystem(); render(); document.getElementById('sysStatus').innerText='System Delivered: Added '+rows.length+' | Total: '+sysDelivered.length; }; rd.readAsArrayBuffer(f); e.target.value=''; }
+function loadDemo(){ var t=getToday(), tm=getTomorrow(); var demo=[{"S/N":1,"C-NUM":"1001","NAME OF CUSTOMER":"Al Hayat Pharmacy","INV-NUMBER":"AGE-021979","GRP":1,"PACK":1,"CTN":"CTN","DEP":"ONL","AREA":"Online","DRIVER":"Nazrul","T.Amount":1250,"INV-DATE":t,"D-DATE":t,"BACK INVOICE":""},{"S/N":2,"C-NUM":"1002","NAME OF CUSTOMER":"Care Plus Medical","INV-NUMBER":"DTH-030746","GRP":1,"PACK":1,"CTN":"CTN","DEP":"Jed-wh","AREA":"Jeddah","DRIVER":"Farhat","T.Amount":3400,"INV-DATE":t,"D-DATE":t,"BACK INVOICE":""},{"S/N":3,"C-NUM":"1003","NAME OF CUSTOMER":"Riyadh Clinic","INV-NUMBER":"INV-103","GRP":"","PACK":"0","CTN":"CTN","DEP":"AGE","AREA":"Riyadh","DRIVER":"O","T.Amount":-1242,"INV-DATE":t,"D-DATE":tm,"BACK INVOICE":"RETURN"}]; demo.forEach(applyAutoRules); pushUndoSnapshot('Load Demo'); allData=allData.concat(demo); applyInvoiceMatches(); finalData=allData.slice(); saveToSystem(); render(); }
+
+function tableHTML(rows,totalLabel,showRating,ratingsArr){ var langPack=LANGS[LANG]||LANGS.EN; if(!rows.length) return '<p style="padding:8px;font-weight:700">'+esc(langPack.noRecords)+'</p>'; var colsToUse=showRating?REPORT_COLS:PENDING_COLS, sumAmt=0, sumGrp=0, sumPack=0; var h='<table><thead><tr>'+colsToUse.map(function(c){return '<th>'+esc(langPack.cols[c]||c)+'</th>';}).join('')+'</tr></thead><tbody>'; rows.forEach(function(r,idx){ var amt=parseAmount(r['T.Amount']); sumAmt+=amt; sumGrp+=Number(r['GRP']||0); sumPack+=Number(r['PACK']||0); var starVal=(showRating&&ratingsArr&&ratingsArr[idx])?ratingsArr[idx]:''; h+='<tr>'+colsToUse.map(function(c){ if(c==='Rating') return '<td class="rating-cell">'+esc(starVal)+'</td>'; var cls=c==='NAME OF CUSTOMER'?' class="name"':''; var val=c==='T.Amount'?fmt(amt):(r[c]!=null?r[c]:''); return '<td'+cls+'>'+esc(val)+'</td>'; }).join('')+'</tr>'; }); h+='<tr class="total-row"><td colspan="4">'+esc(totalLabel||langPack.totalLabel)+' ('+rows.length+')</td><td>'+sumGrp+'</td><td>'+sumPack+'</td><td colspan="4"></td><td>'+fmt(sumAmt)+'</td><td colspan="2"></td></tr></tbody></table>'; return h; }
+function syncSelects(){ var langPack=LANGS[LANG]||LANGS.EN, d=getAllDrivers(), a=getAllAreas(), p=getAllDeps(); ['driverDropdownTop','new_DRIVER','cm_DRIVER'].forEach(function(id,idx){ var el=document.getElementById(id); if(!el) return; var cur=el.value; el.innerHTML=(idx===0?'<option value="ALL">'+esc(langPack.allDrivers)+'</option>':'<option value="">'+esc(langPack.noDriver)+'</option>')+d.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join(''); if(cur&&d.indexOf(cur)!==-1) el.value=cur; }); var fa=document.getElementById('filterArea'),curA=fa.value; fa.innerHTML='<option value="ALL">'+esc(langPack.allArea)+'</option>'+a.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join(''); if(curA&&a.indexOf(curA)!==-1) fa.value=curA; var fp=document.getElementById('filterDep'),curP=fp.value; fp.innerHTML='<option value="ALL">'+esc(langPack.allDep)+'</option>'+p.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join(''); if(curP&&p.indexOf(curP)!==-1) fp.value=curP; ['new_BACK','pasteManualBack'].forEach(function(id){ var nb=document.getElementById(id); if(!nb) return; var curB=nb.value; nb.innerHTML=getBackInvOptions().map(function(o){return '<option value="'+esc(o)+'">'+(o===''?'-- Empty --':esc(o))+'</option>';}).join(''); nb.value=curB||''; }); var cmDep=document.getElementById('cm_DEP'); if(cmDep){ var curD=cmDep.value; cmDep.innerHTML=p.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join(''); if(curD&&p.indexOf(curD)!==-1) cmDep.value=curD; } var dl=document.getElementById('cmAreaList'); if(dl) dl.innerHTML=a.map(function(x){return '<option value="'+esc(x)+'">';}).join(''); }
+function updateAppointmentBanner(langPack){ var todayStr=getToday(), tomorrowStr=getTomorrow(), todayCnt=0, tomorrowCnt=0; allData.forEach(function(r){ if(isReturn(r)) return; var dd=normDateStr(r['D-DATE']); if(dd===todayStr) todayCnt++; else if(dd===tomorrowStr) tomorrowCnt++; }); var banner=document.getElementById('apptBanner'), textEl=document.getElementById('apptBannerText'); if(!banner||!textEl) return; if(todayCnt>0&&tomorrowCnt>0){ textEl.innerText=langPack.apptBoth(todayCnt,tomorrowCnt)+' ('+todayStr+' / '+tomorrowStr+')'; banner.style.display='flex'; } else if(todayCnt>0){ textEl.innerText=langPack.apptToday(todayCnt)+' ('+todayStr+')'; banner.style.display='flex'; } else if(tomorrowCnt>0){ textEl.innerText=langPack.apptTomorrow(tomorrowCnt)+' ('+tomorrowStr+')'; banner.style.display='flex'; } else{ textEl.innerText=''; banner.style.display='none'; } }
+
+function render(){
+  applyInvoiceMatches();
+  updateSerialBanner();
+  syncSelects(); updateMasterBadge(); document.querySelectorAll('.todayTxt').forEach(function(el){el.innerText=getReportDate();});
+  var langPack=LANGS[LANG]||LANGS.EN; updateAppointmentBanner(langPack);
+  var q=(document.getElementById('globalSearch').value||'').toLowerCase().trim(), snQ=(document.getElementById('snFilter').value||'').toLowerCase().trim(), pendingOnly=isPendingWord(q), strictPending=document.getElementById('strictDatePending').checked;
+  var invDateEl=document.getElementById('invDateFilter');
+  var invDateQ=invDateEl?normDateStr(invDateEl.value):'';
+  MISSING_PREFIXES.forEach(function(pf){ var cnt=allData.filter(function(r){ return isMissingBackInv(r)&&matchMissingPrefix(r,pf); }).length; document.getElementById('missVal_'+pf).innerText=cnt; document.getElementById('missSub_'+pf).innerText=langPack.missFmt(pf,cnt); var card=document.getElementById('missCard_'+pf); if(card) card.classList.toggle('active',missingPrefixFilter===pf); });
+  var filtered=sortRowsByInvoiceOrder(allData.filter(function(r){
+    if(returnFilterOnly&&!isReturn(r)) return false;
+    if(snQ&&String(r['S/N']||'').toLowerCase().indexOf(snQ)===-1) return false;
+    if(invDateQ&&normDateStr(r['INV-DATE']).indexOf(invDateQ)===-1) return false;
+    if(driverFilter!=='ALL'&&String(r['DRIVER']||'').trim()!==driverFilter) return false;
+    if(areaFilter!=='ALL'&&String(r['AREA']||'').trim()!==areaFilter) return false;
+    if(depFilter!=='ALL'&&String(r['DEP']||'').trim()!==depFilter) return false;
+    if(missingPrefixFilter!=='ALL'&&(!isMissingBackInv(r)||!matchMissingPrefix(r,missingPrefixFilter))) return false;
+    if(!q) return true;
+    if(pendingOnly&&isPending(r)) return true;
+    return COLS.some(function(c){ var v=(c==='BACK INVOICE'?getBackInvVal(r):(r[c]!=null?r[c]:'')); return String(v).toLowerCase().indexOf(q)!==-1; });
+  }));
+  var deliveryRows=sortRowsByInvoiceOrder(filtered.filter(function(r){
+    if(isPending(r)||isNoDep(r)) return false;
+    if(isFinalReport&&isReturn(r)) return false;
+    if(ddateFilter!=='ALL'&&normDateStr(r['D-DATE'])!==ddateFilter) return false;
+    return true;
+  }));
+  var pendingRows=sortRowsByInvoiceOrder(allData.filter(function(r){ if(!isPending(r)) return false; if(driverFilter!=='ALL'&&String(r['DRIVER']||'').trim()!==driverFilter) return false; if(areaFilter!=='ALL'&&String(r['AREA']||'').trim()!==areaFilter) return false; if(depFilter!=='ALL'&&String(r['DEP']||'').trim()!==depFilter) return false; if(!isFinalReport&&ddateFilter!=='ALL'&&strictPending){ if(normDateStr(r['D-DATE'])!==ddateFilter&&normDateStr(r['INV-DATE'])!==ddateFilter) return false; } if(!q||pendingOnly) return true; return COLS.some(function(c){ var v=(c==='BACK INVOICE'?getBackInvVal(r):(r[c]!=null?r[c]:'')); return String(v).toLowerCase().indexOf(q)!==-1; }); }));
+  var sysRows=sysDelivered.filter(function(r){ if(!isFinalReport&&ddateFilter!=='ALL'&&normDateStr(r['MODDATE'])!==ddateFilter) return false; return true; });
+
+  var grand=deliveryRows.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0);
+  document.getElementById('grandTop').innerText=fmt(grand);
+  document.getElementById('finalInfo').innerText=(isFinalReport?'FINAL REPORT | '+langPack.deliveredTag:'')+(ddateFilter!=='ALL'?' | '+langPack.date+': '+ddateFilter:'');
+
+  var byDep={}; deliveryRows.forEach(function(r){ var p=String(r['DEP']||'Other').trim()||'Other'; byDep[p]=(byDep[p]||0)+parseAmount(r['T.Amount']); });
+  document.getElementById('depSummary').innerHTML=Object.keys(byDep).map(function(k){ var pct=grand?((byDep[k]/grand)*100).toFixed(1)+'%':'0.0%'; return '<tr><td>'+esc(k)+'</td><td>'+fmt(byDep[k])+'</td><td class="dep-pct">'+pct+'</td></tr>'; }).join('');
+
+  var ratingMap=buildGlobalRatingMap(deliveryRows);
+  var riyadhDelivery=deliveryRows.filter(function(r){ return !isOnlineArea(r)&&!isJedWh(r)&&isRiyadh(r); });
+  var onlineDelivery=deliveryRows.filter(function(r){ return isOnlineArea(r); });
+  var driverDelivery=deliveryRows.filter(function(r){ return !isOnlineArea(r)&&!isJedWh(r)&&!isRiyadh(r); });
+  var jedDelivery=deliveryRows.filter(function(r){ return !isOnlineArea(r)&&isJedWh(r); });
+
+  var destHtml='';
+  if(riyadhDelivery.length){ var rSum=riyadhDelivery.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0); destHtml+='<div class="driver-block"><div class="riyadh-header"><span>'+esc(langPack.riyadhHeader)+'</span><span>'+fmt(rSum)+' S.R</span></div>'+tableHTML(riyadhDelivery,langPack.riyadhTotal,true,riyadhDelivery.map(function(r){return ratingMap.get(r)||'';}))+renderNoteBar('SECTION_RIYADH',langPack.note,langPack.notePlaceholder)+'</div>'; }
+  if(onlineDelivery.length){ var oSum=onlineDelivery.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0); destHtml+='<div class="driver-block"><div class="online-header"><span>'+esc(langPack.onlineHeader)+'</span><span>'+fmt(oSum)+' S.R</span></div>'+tableHTML(onlineDelivery,langPack.onlineTotal,true,onlineDelivery.map(function(r){return ratingMap.get(r)||'';}))+renderNoteBar('SECTION_ONLINE',langPack.note,langPack.notePlaceholder)+'</div>'; }
+  var driverGroups={}; driverDelivery.forEach(function(r){ var drv=String(r['DRIVER']||'Unassigned').trim()||'Unassigned'; (driverGroups[drv]=driverGroups[drv]||[]).push(r); });
+  var driverKeys=Object.keys(driverGroups).sort();
+  destHtml+=driverKeys.map(function(drv){
+    var sum=driverGroups[drv].reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0);
+    var isFarhat=(String(drv).trim().toLowerCase()==='farhat');
+    var hdrClass=isFarhat?'jed-header':'dest-header';
+    var hdrText=isFarhat?langPack.jedHeader:(langPack.driverHeader+': '+drv);
+    var totalLbl=isFarhat?langPack.jedTotal:langPack.totalLabel;
+    return '<div class="driver-block"><div class="'+hdrClass+'"><span>'+esc(hdrText)+'</span><span>'+fmt(sum)+' S.R</span></div>'+tableHTML(driverGroups[drv],totalLbl,true,driverGroups[drv].map(function(r){return ratingMap.get(r)||'';}))+renderNoteBar(drv,langPack.note,langPack.notePlaceholder)+'</div>';
+  }).join('');
+  if(jedDelivery.length){ var jSum=jedDelivery.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0); destHtml+='<div class="driver-block"><div class="jed-header"><span>'+esc(langPack.jedHeader)+'</span><span>'+fmt(jSum)+' S.R</span></div>'+tableHTML(jedDelivery,langPack.jedTotal,true,jedDelivery.map(function(r){return ratingMap.get(r)||'';}))+renderNoteBar('SECTION_JEDWH',langPack.note,langPack.notePlaceholder)+'</div>'; }
+  document.getElementById('destBlocks').innerHTML=destHtml || '<p style="padding:8px;font-weight:700">'+esc(langPack.noRecords)+'</p>';
+
+  document.getElementById('pendingBlocks').innerHTML=tableHTML(pendingRows,langPack.pendingTotal,false);
+
+  var sysWrap=document.getElementById('sysReportWrap'), sysBox=document.getElementById('sysTableBox'), sysSum=sysRows.reduce(function(s,r){return s+parseAmount(r['TOTAL']);},0), sc=langPack.sysCols;
+  var sysHeadHtml='<tr><th>'+esc(sc.sn)+'</th><th>'+esc(sc.cnum)+'</th><th>'+esc(sc.name)+'</th><th>'+esc(sc.status)+'</th><th>'+esc(sc.total)+'</th><th>'+esc(sc.mod)+'</th></tr>';
+  if(sysRows.length){
+    sysWrap.style.display='block'; sysBox.style.display='block';
+    document.getElementById('sysBlocks').innerHTML='<table><thead>'+sysHeadHtml+'</thead><tbody>'+sysRows.map(function(r){return '<tr><td>'+esc(r['S/N'])+'</td><td>'+esc(r['C-NUM'])+'</td><td class="name">'+esc(r['NAME'])+'</td><td>'+esc(r['Status'])+'</td><td>'+fmt(r['TOTAL'])+'</td><td>'+esc(r['MODDATE'])+'</td></tr>';}).join('')+'</tbody></table>';
+    document.getElementById('sysTotalLine').innerText=langPack.sys+' | '+sysRows.length+' | '+fmt(sysSum)+' S.R';
+    document.getElementById('sysCount').innerText=sysRows.length;
+    document.getElementById('sysTableHead').innerHTML=sysHeadHtml+'<th>'+esc(langPack.actionCol)+'</th>';
+    document.getElementById('sysTableBody').innerHTML=sysRows.map(function(r,i){return '<tr><td>'+esc(r['S/N'])+'</td><td>'+esc(r['C-NUM'])+'</td><td class="name">'+esc(r['NAME'])+'</td><td>'+esc(r['Status'])+'</td><td>'+fmt(r['TOTAL'])+'</td><td>'+esc(r['MODDATE'])+'</td><td><button class="btn-red" onclick="removeSys('+i+')">X</button></td></tr>';}).join('');
+  } else { sysWrap.style.display='none'; sysBox.style.display='none'; }
+
+  var returnRows=allData.filter(function(r){ return isReturn(r); });
+  var retAmt=returnRows.reduce(function(s,r){return s+Math.abs(parseAmount(r['T.Amount']));},0);
+  var onAmt=onlineDelivery.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0), ryAmt=riyadhDelivery.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0), drAmt=(driverDelivery.concat(jedDelivery)).reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0), penAmt=pendingRows.reduce(function(s,r){return s+parseAmount(r['T.Amount']);},0);
+  document.getElementById('dashTotalAmt').innerText=fmt(grand); document.getElementById('dashTotalCnt').innerText=deliveryRows.length+' '+langPack.ordersSuffix;
+  document.getElementById('dashOnlineAmt').innerText=fmt(onAmt); document.getElementById('dashOnlineCnt').innerText=onlineDelivery.length+' '+langPack.ordersSuffix;
+  document.getElementById('dashRiyadhAmt').innerText=fmt(ryAmt); document.getElementById('dashRiyadhCnt').innerText=riyadhDelivery.length+' '+langPack.ordersSuffix;
+  document.getElementById('dashDriverCnt').innerText=driverKeys.length+(jedDelivery.length?1:0); document.getElementById('dashDriverAmt').innerText=fmt(drAmt)+' S.R';
+  document.getElementById('dashPendingCnt').innerText=pendingRows.length; document.getElementById('dashPendingAmt').innerText=fmt(penAmt)+' S.R';
+  document.getElementById('dashReturnAmt').innerText=fmt(retAmt)+' S.R'; document.getElementById('dashReturnCnt').innerText=returnRows.length+' '+langPack.returnsSuffix;
+  document.getElementById('dashSysCnt').innerText=sysRows.length; document.getElementById('dashSysAmt').innerText=fmt(sysSum)+' S.R';
+
+  document.getElementById('showCount').innerText=filtered.length+' / '+allData.length+(missingPrefixFilter!=='ALL'?' ('+missingPrefixFilter+' missing)':'')+(returnFilterOnly?' (Returns)':'');
+  document.getElementById('tableHead').innerHTML='<tr>'+COLS.map(function(c){return '<th>'+esc(langPack.cols[c]||c)+'</th>';}).join('')+'<th>'+esc(langPack.actionCol)+'</th></tr>';
+  document.getElementById('tableBody').innerHTML=filtered.map(function(r){
+    var idx=allData.indexOf(r);
+    var cnumKey=normCustNum(r['C-NUM']);
+    var isNewRow=Boolean(r._isNewCust || (cnumKey && !customerMasterMap[cnumKey] && String(r['NAME OF CUSTOMER']||'').indexOf('[NEW C-NUM]')!==-1));
+    return '<tr class="'+(isNewRow?'new-cust-row':'')+'">'+COLS.map(function(c){
+      if(c==='D-DATE') return '<td><input value="'+esc(r[c]||'')+'" onchange="updateDDate('+idx+',this.value)" style="width:85px"></td>';
+      if(c==='T.Amount') return '<td><input type="number" step="0.01" value="'+esc(parseAmount(r[c]))+'" onchange="updateField('+idx+',\'T.Amount\',this.value)" style="width:85px"></td>';
+      if(c==='BACK INVOICE') return '<td>'+buildBackInvSelect(getBackInvVal(r),'onchange="updateBackInv('+idx+',this.value)"','width:105px;padding:4px 5px;font-size:11px')+'</td>';
+      var cls=c==='NAME OF CUSTOMER'?' class="name"':'';
+      var badge=(c==='C-NUM' && isNewRow)?'<span class="new-badge" onclick="focusNewCustomerInMaster(\''+esc(cnumKey)+'\')" style="cursor:pointer">NEW</span>':'';
+      return '<td'+cls+'>'+esc(r[c]!=null?r[c]:'')+badge+'</td>';
+    }).join('')+'<td><button class="btn-orange" onclick="openEditForm('+idx+')">'+esc(langPack.editBtn)+'</button><button class="btn-green" onclick="sendToDelivery('+idx+')">'+esc(langPack.deliverBtn)+'</button><button class="btn-red" onclick="removeOne('+idx+')">X</button></td></tr>';
+  }).join('');
+  document.getElementById('systemInfo').innerText='Main: '+allData.length+' | Delivery: '+deliveryRows.length+' (Online: '+onlineDelivery.length+', Jeddah Store: '+jedDelivery.length+', Riyadh: '+riyadhDelivery.length+') | Pending: '+pendingRows.length+' | Returns: '+returnRows.length+' ('+fmt(retAmt)+' S.R) | System Delivered: '+sysRows.length+' (Total: '+sysDelivered.length+')';
+}
+
+(function mountInvDateCalendar(){
+  var row=document.querySelector('#searchFilterBox .search-row');
+  var snBox=document.getElementById('snFilter');
+  if(!row||!snBox||document.getElementById('invDateCalPicker')) return;
+  var cal=document.createElement('input');
+  cal.type='date';
+  cal.id='invDateCalPicker';
+  cal.title='INV-DATE Calendar';
+  cal.style.margin='0';
+  cal.style.padding='7px 8px';
+  cal.style.border='1.8px solid #334155';
+  cal.style.borderRadius='9px';
+  cal.style.fontWeight='700';
+
+  var hid=document.createElement('input');
+  hid.type='hidden';
+  hid.id='invDateFilter';
+
+  cal.onchange=function(){
+    if(!cal.value){ hid.value=''; }
+    else { var p=cal.value.split('-'); hid.value=p[2].padStart(2,'0')+'-'+p[1].padStart(2,'0')+'-'+p[0].slice(-2); }
+    render();
+  };
+  snBox.insertAdjacentElement('afterend', cal);
+  cal.insertAdjacentElement('afterend', hid);
+})();
+
+(function mountTodayPastedButton(){
+  if(document.getElementById('btnTodayPasted')) return;
+  var row=document.querySelector('#searchFilterBox .search-row');
+  if(!row) return;
+  var active=false;
+  var btn=document.createElement('button');
+  btn.type='button';
+  btn.id='btnTodayPasted';
+  btn.className='btn-yellow';
+  btn.innerText='Today Pasted';
+  btn.onclick=function(){
+    active=!active;
+    btn.style.outline=active?'3px solid #0F2A44':'';
+    btn.innerText=active?'Today Pasted (ON)':'Today Pasted';
+    var hid=document.getElementById('invDateFilter');
+    var cal=document.getElementById('invDateCalPicker');
+    if(active){
+      var t=getToday();
+      if(hid) hid.value=t;
+      var p=t.split('-');
+      if(cal && p.length===3) cal.value='20'+p[2]+'-'+p[1]+'-'+p[0];
+    } else {
+      if(hid) hid.value='';
+      if(cal) cal.value='';
+    }
+    render();
+  };
+  row.appendChild(btn);
+})();
+
+(function addUpdateAllCustomersButton(){
+  var box=document.getElementById('customerMasterBox');
+  if(!box || document.getElementById('btnUpdateAllCustomers')) return;
+  var toolbar=box.querySelector('.toolbar-group');
+  if(!toolbar) return;
+  var btn=document.createElement('button');
+  btn.type='button';
+  btn.id='btnUpdateAllCustomers';
+  btn.className='btn-emerald';
+  btn.innerText='Update All Customers';
+  btn.onclick=function(){
+    if(!allData.length){ alert('Main Database-এ কোনো ডাটা নেই।'); return; }
+    var chipEls=Array.prototype.slice.call(document.querySelectorAll('#newCustChips button, #newCustAlert .new-cnum-chip'));
+    var chipCnums=[];
+    chipEls.forEach(function(el){
+      var key=normCustNum(String(el.textContent||'').replace(/^\+\s*/,'').trim());
+      if(key && chipCnums.indexOf(key)===-1) chipCnums.push(key);
+    });
+    var masterKeys=Object.keys(customerMasterMap||{});
+    if(!chipCnums.length && !masterKeys.length){ alert('আপডেট করার মতো কোনো Customer Master বা নতুন C-NUM পাওয়া যায়নি।'); return; }
+    if(!confirm('এক ক্লিকে সব রো আপডেট করবেন?\n- Customer Master মিললে Name, Area, DEP, Driver আপডেট হবে\n- নতুন C-NUM ('+chipCnums.length+'টি) থাকলে Master-এ যুক্ত হবে')) return;
+    pushUndoSnapshot('Update All Customers');
+    var addedToMaster=0;
+    chipCnums.forEach(function(key){
+      if(!customerMasterMap[key]){
+        var sample=allData.find(function(r){ return normCustNum(r['C-NUM'])===key; })||{};
+        var sampleName=String(sample['NAME OF CUSTOMER']||'').replace(/^\[NEW C-NUM\]\s*/i,'').trim();
+        customerMasterMap[key]={
+          name:(sampleName && sampleName!==('C-NUM '+key))?sampleName:('Customer '+key),
+          area:String(sample['AREA']||'Riyadh').trim()||'Riyadh',
+          dep:String(sample['DEP']||'DTH').trim()||'DTH',
+          driver:String(sample['DRIVER']||'').trim()
+        };
+        addedToMaster++;
+      }
+    });
+    var updatedRows=0;
+    allData.forEach(function(r){
+      var key=normCustNum(r['C-NUM']);
+      var m=key?customerMasterMap[key]:null;
+      if(!m) return;
+      var changed=false;
+      if(m.name && (String(r['NAME OF CUSTOMER']||'').indexOf('[NEW C-NUM]')!==-1 || !String(r['NAME OF CUSTOMER']||'').trim())){ r['NAME OF CUSTOMER']=m.name; changed=true; }
+      if(m.area){ r['AREA']=m.area; ensureAreaOption(m.area); changed=true; }
+      if(!String(r['DEP']||'').trim()){ r['DEP']=inferDepFromInvoice(r['INV-NUMBER'], m.dep||'DTH'); changed=true; }
+      if(m.driver && (!String(r['DRIVER']||'').trim() || String(r['DRIVER']).trim()==='0' || String(r['DRIVER']).trim().toUpperCase()==='O')){ r['DRIVER']=m.driver; ensureDriverOption(m.driver); changed=true; }
+      r._isNewCust=false;
+      applyAutoRules(r);
+      if(changed) updatedRows++;
+    });
+    lastNewCustList=[];
+    renderNewCustomerAlerts([]);
+    saveToSystem(); syncSelects(); render();
+    var summary='Master added: '+addedToMaster+' | Main rows updated: '+updatedRows;
+    var msgEl=document.getElementById('cmMsg'); if(msgEl) msgEl.innerText=summary;
+    alert('সব আপডেট সম্পন্ন!\n'+summary);
+  };
+  toolbar.appendChild(btn);
+})();
+
+(function attachSilentLocalExcelSync(){
+  if(document.getElementById('btnLinkExcelLive')) return;
+  var row=document.querySelector('.toolbar-group.hide-in-db-only') || document.querySelector('.toolbar-group') || document.body;
+  var btn=document.createElement('button');
+  btn.type='button';
+  btn.id='btnLinkExcelLive';
+  btn.className='btn-teal';
+  btn.innerText='Link Excel (Auto)';
+  var statusEl=document.createElement('span');
+  statusEl.id='liveExcelBadge';
+  statusEl.style.cssText='font-weight:800;padding:6px 10px;border-radius:10px;background:#E2E8F0;color:#0F172A;font-size:11px';
+  statusEl.innerText='Excel Sync: OFF';
+  var handle=null, lastMod=0, timer=null, busy=false;
+
+  async function syncFromHandle(force){
+    if(!handle || busy || typeof XLSX==='undefined') return;
+    busy=true;
+    try{
+      var file=await handle.getFile();
+      if(!force && file.lastModified===lastMod) return;
+      lastMod=file.lastModified;
+      var buf=await file.arrayBuffer();
+      var wb=XLSX.read(new Uint8Array(buf),{type:'array',cellDates:true});
+      var sheetName=wb.Sheets['MainTemplate']?'MainTemplate':wb.SheetNames[0];
+      var raw=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:'',raw:false});
+      var rows=parseRows(raw,'','');
+      applyImportedRows(rows, file.name+' [LIVE]', {silent:true});
+      statusEl.innerText='Synced: '+new Date().toLocaleTimeString();
+      statusEl.style.background='#DCFCE7';
+      statusEl.style.color='#065F46';
+    }catch(err){
+      statusEl.innerText='Sync error (close Excel lock?)';
+      statusEl.style.background='#FEE2E2';
+      statusEl.style.color='#991B1B';
+    }finally{
+      busy=false;
+    }
+  }
+
+  btn.onclick=async function(){
+    if(!window.showOpenFilePicker){
+      alert('এই ব্রাউজারে File System Access API নেই। Chrome বা Edge-এ http://localhost দিয়ে খুলুন।');
+      return;
+    }
+    try{
+      var picks=await window.showOpenFilePicker({
+        multiple:false,
+        types:[{description:'Excel / CSV',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'],'application/vnd.ms-excel':['.xls'],'text/csv':['.csv']}}]
+      });
+      handle=picks[0];
+      lastMod=0;
+      btn.innerText='Excel Linked (ON)';
+      statusEl.innerText='Watching: '+handle.name;
+      await syncFromHandle(true);
+      clearInterval(timer);
+      timer=setInterval(function(){ syncFromHandle(false); }, 3000);
+    }catch(e){}
+  };
+  row.appendChild(btn);
+  row.appendChild(statusEl);
+})();
+
+
+(function addFixDepFromInvButton(){
+  if(document.getElementById('btnFixDepInv')) return;
+  var row=document.querySelector('#searchFilterBox .toolbar-group.hide-in-db-only');
+  if(!row) return;
+  var btn=document.createElement('button');
+  btn.type='button';
+  btn.id='btnFixDepInv';
+  btn.className='btn-emerald';
+  btn.innerText='Fix DEP (AGE/DTH/SUP)';
+  btn.onclick=function(){
+    if(!allData.length){ alert('Main Database-এ কোনো ডাটা নেই।'); return; }
+    pushUndoSnapshot('Fix DEP from INV');
+    var fixed=0;
+    allData.forEach(function(r){
+      var inv=String(r['INV-NUMBER']||'').trim().toUpperCase();
+      var sn=String(r['S/N']||'').trim().toUpperCase();
+      var mInv=inv.match(/^(AGE|DTH|WHS|LWC|SUP)/);
+      var mSn=sn.match(/^(AGE|DTH|WHS|LWC|SUP)/);
+      var p = (mSn && mSn[1]==='SUP') || (mInv && mInv[1]==='SUP') ? 'SUP' : (mInv ? mInv[1] : (mSn ? mSn[1] : ''));
+      if(p){
+        var targetDep = inferDepFromInvoice(inv, '', r['NAME OF CUSTOMER'], sn);
+        if(String(r['DEP']||'').trim()!==targetDep){
+          r['DEP']=targetDep;
+          fixed++;
+        }
+      }
+    });
+    saveToSystem(); render();
+    alert('DEP ঠিক করা হয়েছে: '+fixed+'টি রো আপডেট হয়েছে।');
+  };
+  row.appendChild(btn);
+})();
+
+var badge=document.getElementById('libBadge');
+if(typeof XLSX!=='undefined'){ badge.innerText='XLSX Ready'; badge.style.background='#DCFCE7'; badge.style.color='#065F46'; }
+else { badge.innerText='XLSX Offline (CSV/Paste Ready)'; badge.style.background='#FEF3C7'; badge.style.color='#92400E'; }
+window.addEventListener('beforeprint', function(){ isFinalReport=true; applyLanguage(); render(); });
+loadFromSystem(); applyLanguage(); render(); initPdfDb();
+</script>
+</body>
+</html>
