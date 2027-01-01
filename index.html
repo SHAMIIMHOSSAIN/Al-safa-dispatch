@@ -2329,5 +2329,84 @@ else { badge.innerText='XLSX Offline (CSV/Paste Ready)'; badge.style.background=
 window.addEventListener('beforeprint', function(){ isFinalReport=true; applyLanguage(); render(); });
 loadFromSystem(); applyLanguage(); render(); initPdfDb();
 </script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import {
+    getFirestore, doc, setDoc, onSnapshot
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDvqNfyL3Gt9VI2SJ-i8Um599eFhFX5E70",
+    authDomain: "al-safa-app.firebaseapp.com",
+    projectId: "al-safa-app",
+    storageBucket: "al-safa-app.firebasestorage.app",
+    messagingSenderId: "112290329434",
+    appId: "1:112290329434:web:269685c9ae89d912e93963",
+    measurementId: "G-VQKZW45BYX"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const syncDocRef = doc(db, "al_safa_dispatch", "main_state");
+
+  let isApplyingRemote = false;
+  let lastCloudUpdatedAt = 0;
+
+  // অ্যাপের localStorage কী অনুযায়ী এটি মিলিয়ে নিন (নিচে উদাহরণ)
+  function collectLocalSnapshot() {
+    const snapshot = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.toLowerCase().includes("safa")) {
+        snapshot[k] = localStorage.getItem(k);
+      }
+    }
+    return snapshot;
+  }
+
+  function applyCloudSnapshot(snapshot) {
+    if (!snapshot || typeof snapshot !== "object") return;
+    isApplyingRemote = true;
+    try {
+      Object.entries(snapshot).forEach(([k, v]) => {
+        if (typeof v === "string" && localStorage.getItem(k) !== v) {
+          localStorage.setItem(k, v);
+        }
+      });
+      if (typeof window.loadFromSystem === "function") window.loadFromSystem();
+      if (typeof window.render === "function") window.render();
+    } finally {
+      setTimeout(() => { isApplyingRemote = false; }, 300);
+    }
+  }
+
+  // saveToSystem()-কে ক্লাউড সিংকসহ র‍্যাপ করা
+  const origSaveToSystem = window.saveToSystem;
+  window.saveToSystem = async function (...args) {
+    let res;
+    if (typeof origSaveToSystem === "function") {
+      res = origSaveToSystem.apply(this, args);
+    }
+    if (isApplyingRemote) return res;
+
+    const updatedAt = Date.now();
+    lastCloudUpdatedAt = updatedAt;
+    await setDoc(syncDocRef, {
+      storage: collectLocalSnapshot(),
+      updatedAt
+    }, { merge: true });
+    return res;
+  };
+
+  // রিয়েল-টাইম লিসেনার
+  onSnapshot(syncDocRef, (snap) => {
+    if (!snap.exists()) return;
+    const payload = snap.data();
+    if (!payload || !payload.storage) return;
+    if (payload.updatedAt && payload.updatedAt <= lastCloudUpdatedAt) return;
+    lastCloudUpdatedAt = payload.updatedAt || Date.now();
+    applyCloudSnapshot(payload.storage);
+  });
+</script>
 </body>
 </html>
