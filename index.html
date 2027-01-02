@@ -2329,8 +2329,24 @@ else { badge.innerText='XLSX Offline (CSV/Paste Ready)'; badge.style.background=
 window.addEventListener('beforeprint', function(){ isFinalReport=true; applyLanguage(); render(); });
 loadFromSystem(); applyLanguage(); render(); initPdfDb();
 </script>
+<div id="authGate" style="position:fixed;inset:0;z-index:99999;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;">
+  <form id="authForm" style="width:100%;max-width:360px;background:#1e293b;padding:24px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);">
+    <h2 style="margin:0 0 6px;font-size:20px;">Al-Safa Dispatch Login</h2>
+    <p style="margin:0 0 16px;font-size:13px;color:#cbd5e1;">অ্যাপ ও লাইভ সিংক ব্যবহার করতে লগইন করুন</p>
+    <input id="authEmail" type="email" required placeholder="Email" autocomplete="username" style="width:100%;padding:10px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;box-sizing:border-box;">
+    <input id="authPassword" type="password" required placeholder="Password" autocomplete="current-password" style="width:100%;padding:10px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;box-sizing:border-box;">
+    <button id="authSubmit" type="submit" style="width:100%;padding:10px 12px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;">Login</button>
+    <div id="authError" style="margin-top:10px;font-size:13px;color:#fca5a5;min-height:18px;"></div>
+  </form>
+</div>
+
+<button id="logoutBtn" type="button" onclick="logoutDispatch()" style="position:fixed;bottom:14px;right:14px;z-index:9999;display:none;padding:8px 12px;border:0;border-radius:8px;background:#334155;color:#fff;font-size:12px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25);">Logout</button>
+
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import {
+    getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
   import {
     getFirestore, doc, setDoc, onSnapshot
   } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -2346,13 +2362,33 @@ loadFromSystem(); applyLanguage(); render(); initPdfDb();
   };
 
   const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
   const db = getFirestore(app);
   const syncDocRef = doc(db, "al_safa_dispatch", "main_state");
 
+  const authGate = document.getElementById("authGate");
+  const authForm = document.getElementById("authForm");
+  const authError = document.getElementById("authError");
+  const logoutBtn = document.getElementById("logoutBtn");
+
   let isApplyingRemote = false;
   let lastCloudUpdatedAt = 0;
+  let unsubscribeSnapshot = null;
 
-  // অ্যাপের localStorage কী অনুযায়ী এটি মিলিয়ে নিন (নিচে উদাহরণ)
+  authForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    authError.textContent = "";
+    const email = document.getElementById("authEmail").value.trim();
+    const pass = document.getElementById("authPassword").value;
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+    } catch (err) {
+      authError.textContent = "ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।";
+    }
+  });
+
+  window.logoutDispatch = () => signOut(auth);
+
   function collectLocalSnapshot() {
     const snapshot = {};
     for (let i = 0; i < localStorage.length; i++) {
@@ -2380,14 +2416,13 @@ loadFromSystem(); applyLanguage(); render(); initPdfDb();
     }
   }
 
-  // saveToSystem()-কে ক্লাউড সিংকসহ র‍্যাপ করা
   const origSaveToSystem = window.saveToSystem;
   window.saveToSystem = async function (...args) {
     let res;
     if (typeof origSaveToSystem === "function") {
       res = origSaveToSystem.apply(this, args);
     }
-    if (isApplyingRemote) return res;
+    if (isApplyingRemote || !auth.currentUser) return res;
 
     const updatedAt = Date.now();
     lastCloudUpdatedAt = updatedAt;
@@ -2398,14 +2433,28 @@ loadFromSystem(); applyLanguage(); render(); initPdfDb();
     return res;
   };
 
-  // রিয়েল-টাইম লিসেনার
-  onSnapshot(syncDocRef, (snap) => {
-    if (!snap.exists()) return;
-    const payload = snap.data();
-    if (!payload || !payload.storage) return;
-    if (payload.updatedAt && payload.updatedAt <= lastCloudUpdatedAt) return;
-    lastCloudUpdatedAt = payload.updatedAt || Date.now();
-    applyCloudSnapshot(payload.storage);
+  onAuthStateChanged(auth, (user) => {
+    if (unsubscribeSnapshot) {
+      unsubscribeSnapshot();
+      unsubscribeSnapshot = null;
+    }
+
+    if (!user) {
+      authGate.style.display = "flex";
+      logoutBtn.style.display = "none";
+      return;
+    }
+
+    authGate.style.display = "none";
+    logoutBtn.style.display = "block";
+    unsubscribeSnapshot = onSnapshot(syncDocRef, (snap) => {
+      if (!snap.exists()) return;
+      const payload = snap.data();
+      if (!payload || !payload.storage) return;
+      if (payload.updatedAt && payload.updatedAt <= lastCloudUpdatedAt) return;
+      lastCloudUpdatedAt = payload.updatedAt || Date.now();
+      applyCloudSnapshot(payload.storage);
+    });
   });
 </script>
 </body>
